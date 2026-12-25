@@ -26,6 +26,8 @@ nav button.on{color:#3aa5f3;font-weight:700}
 nav button i{display:block;font-style:normal;font-size:22px;width:46px;height:40px;line-height:40px;margin:0 auto 4px;border-radius:14px;background:#263143}
 nav button.on i{background:linear-gradient(#4aaef5,#2496ee);transform:translateY(-10px);box-shadow:0 6px 16px #2496ee88}
 .check{background:#ffffff10;border-radius:14px;padding:10px;margin-top:8px;text-align:left}
+.bar{height:10px;border-radius:9px;background:#243244;margin:10px 0;overflow:hidden}.bar div{height:100%;background:#3aa5f3}
+#up{display:none;position:fixed;inset:0;z-index:9;background:#161d27f2;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
 </style>
 </head>
 <body>
@@ -41,7 +43,7 @@ nav button.on i{background:linear-gradient(#4aaef5,#2496ee);transform:translateY
 </section>
 
 <section id="levels">
-  <div class="card">Hold more MRH in your balance to level up and mine faster.</div>
+  <div class="card">500 levels. Your MRH balance sets your level. Demo only.</div>
   <div id="list"></div>
 </section>
 
@@ -62,6 +64,10 @@ nav button.on i{background:linear-gradient(#4aaef5,#2496ee);transform:translateY
   <div class="card">TON Wallet<div id="ton" style="display:flex;justify-content:center;margin-top:10px"></div><small>Withdrawals are not open yet.</small></div>
   <div class="card"><b>🎫 MRH Pass</b><div class="check" id="c1"></div><div class="check">🕒 Wallet at least 7 days old<br><small>Checked when the server is ready</small></div><div class="check" id="c2"></div><button class="btn" id="pass">Get free pass</button></div>
 </section>
+
+<div id="up"><div style="font-size:48px">🚀</div><div class="badge"><small style="color:#fff">LEVEL</small><b id="upl"></b></div>
+<h1>Level up!</h1><p>Your miner is faster now.</p><div class="card" style="width:100%;margin-top:16px">Daily mining <b id="upd"></b></div>
+<button class="btn" onclick="this.parentNode.style.display='none'">⚡ Continue mining</button></div>
 
 <nav>
   <button data-p="home" class="on"><i>⛏️</i>Mine</button>
@@ -92,20 +98,31 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   b.classList.add('on'); $(b.dataset.p).classList.add('on');
 });
 
-// [MRH needed, MRH per day]
-const LEVELS = [[0, 24], [100, 30], [500, 40], [1500, 55], [5000, 75]];
-const level = () => LEVELS.filter(l => data.bal >= l[0]).length;
-const reward = () => LEVELS[level() - 1][1];
+// 500 levels from the MRH schedule
+const need = L => L <= 100 ? (L - 1) * 12500 / 99 : L <= 200 ? 12500 + (L - 100) * 187.5 : 31250 + (L - 200) * 312.5;
+const level = () => { let L = 1; while (L < 500 && data.bal >= need(L + 1) - 0.01) L++; return L; };
+const daily = L => Math.max(24, need(L) / 8);
+const reward = () => daily(level());
+const rank = L => 'Miner ' + ['I', 'II', 'III', 'IV', 'V'][Math.ceil(L / 100) - 1];
+const fmt = n => n.toLocaleString('en-US', {maximumFractionDigits: 2});
 
 function draw() {
   const p = data.start ? Math.min((Date.now() - data.start) / DAY, 1) : 0;
   $('bal').textContent = data.bal.toFixed(2);
   $('earned').textContent = (p * reward()).toFixed(2);
   $('level').textContent = level();
-  $('list').innerHTML = LEVELS.map(([need, day], i) =>
-    `<div class="card"><div class="row"><b>Level ${i + 1}</b><span>${day} MRH/day</span></div><small>` +
-    (data.bal >= need ? '✅ Unlocked' : `Hold ${need} MRH (${(need - data.bal).toFixed(0)} more)`) +
-    '</small></div>').join('');
+  const L = level(), next = Math.min(L + 1, 500);
+  const pct = L === 500 ? 100 : Math.max(0, (data.bal - need(L)) / (need(next) - need(L)) * 100);
+  let html = `<div class="badge"><small style="color:#fff">LEVEL</small><b>${L}</b></div>
+    <div class="card"><b>${rank(L)}</b><div class="bar"><div style="width:${pct}%"></div></div>
+    <small>${L === 500 ? 'Top level reached' : `${fmt(need(next) - data.bal)} MRH more to reach level ${next}`}</small></div>`;
+  for (let i = L; i <= Math.min(L + 5, 500); i++)
+    html += `<div class="card"><div class="row"><b>${i === L ? '✅' : '🔒'} Level ${i}</b><span style="color:#3ddc68">${fmt(daily(i))} /day</span></div><small>Hold ${fmt(need(i))} MRH · ${rank(i)}</small></div>`;
+  $('list').innerHTML = html;
+  if (data.seen && L > data.seen) {
+    $('upl').textContent = L; $('upd').textContent = fmt(daily(L)) + ' MRH/day'; $('up').style.display = 'flex';
+  }
+  if (data.seen !== L) { data.seen = L; save(); }
   $('max').textContent = reward().toFixed(2);
   $('out').textContent = reward().toFixed(1);
   $('speed').textContent = (reward() / 24).toFixed(2);
