@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MRH Mining</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
+body{background:radial-gradient(circle at 50% 30%,#1b3a55,#161d27 60%);color:#fff;min-height:100vh;padding:16px 16px 90px}
+header{display:flex;justify-content:space-between;margin-bottom:16px;font-weight:700}
+.card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:16px;margin-bottom:12px;text-align:center}
+.big{font-size:36px;font-weight:800;color:#3aa5f3}
+small{color:#a9b0d6}
+#ring{width:220px;height:220px;border-radius:50%;margin:24px auto;display:flex;align-items:center;justify-content:center;background:conic-gradient(#3aa5f3 0%,#243244 0)}
+#mine{width:190px;height:190px;border-radius:50%;border:0;background:#1d2633;color:#fff;font-size:22px;font-weight:700;white-space:pre-line}
+.btn{border:0;border-radius:14px;padding:12px 18px;margin-top:10px;width:100%;background:linear-gradient(#4aaef5,#2496ee);color:#fff;font-weight:700}
+.btn:disabled{opacity:.4}
+section{display:none}section.on{display:block}
+nav{position:fixed;left:8px;right:8px;bottom:8px;display:flex;background:#1d2633;border-radius:20px;padding:6px}
+nav button{flex:1;background:none;border:0;color:#a9b0d6;padding:8px 0;font-size:12px}
+nav button.on{color:#3aa5f3;font-weight:700}
+.badge{width:150px;height:150px;margin:8px auto;border-radius:36px;background:linear-gradient(#4aaef5,#2496ee);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 8px 40px #2496ee66}
+.badge b{font-size:64px}
+.row{display:flex;justify-content:space-between;padding:8px 0}
+</style>
+</head>
+<body>
+<header><span>⚡ MRH</span><span id="name">Guest</span></header>
+
+<section id="home" class="on">
+  <div class="card"><small>Balance (demo)</small><div class="big"><span id="bal">0.00</span> MRH</div></div>
+  <div class="badge"><small style="color:#fff">LEVEL</small><b id="level">1</b></div>
+  <div id="ring"><button id="mine">Start mining</button></div>
+  <div class="card"><div class="row"><span>⏱️ Mining speed</span><b><span id="speed">1.00</span> MRH/h</b></div>
+  <div class="row"><span>📈 Daily output</span><b style="color:#3ddc68"><span id="out">24.0</span> MRH</b></div></div>
+  <div class="card"><small>This session</small><div><span id="earned">0.00</span> / <span id="max">24.00</span> MRH</div></div>
+</section>
+
+<section id="tasks">
+  <div class="card">Daily check-in: +5 MRH<br><button class="btn" id="daily">Claim</button></div>
+</section>
+
+<section id="friends">
+  <div class="card">Invite friends<br><small>Referral links arrive when we build the server.</small></div>
+</section>
+
+<section id="rank">
+  <div class="card">Leaderboard<br><small>Real miners appear when we build the server.</small></div>
+</section>
+
+<section id="profile">
+  <div class="card"><div id="pname">Guest</div><small>Verification: free, coming with the server</small></div>
+  <div class="card">Wallet<br><small>Coming later</small></div>
+</section>
+
+<nav>
+  <button data-p="home" class="on">⛏️<br>Mine</button>
+  <button data-p="tasks">📋<br>Tasks</button>
+  <button data-p="friends">👥<br>Friends</button>
+  <button data-p="rank">🏆<br>Rank</button>
+  <button data-p="profile">👤<br>Profile</button>
+</nav>
+
+<script>
+const $ = id => document.getElementById(id);
+const DAY = 24 * 60 * 60 * 1000, REWARD = 24;
+let data = {bal: 0, start: 0, daily: '', level: 1};
+try { data = {...data, ...JSON.parse(localStorage.getItem('mrh') || '{}')}; } catch (e) {}
+const save = () => { try { localStorage.setItem('mrh', JSON.stringify(data)); } catch (e) {} };
+
+const tg = window.Telegram && Telegram.WebApp;
+if (tg) {
+  tg.ready(); tg.expand();
+  const u = tg.initDataUnsafe && tg.initDataUnsafe.user;
+  if (u) $('name').textContent = $('pname').textContent = u.first_name;
+}
+
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button, section').forEach(x => x.classList.remove('on'));
+  b.classList.add('on'); $(b.dataset.p).classList.add('on');
+});
+
+const reward = () => REWARD + (data.level - 1);
+
+function draw() {
+  const p = data.start ? Math.min((Date.now() - data.start) / DAY, 1) : 0;
+  $('bal').textContent = data.bal.toFixed(2);
+  $('earned').textContent = (p * reward()).toFixed(2);
+  $('level').textContent = data.level;
+  $('max').textContent = reward().toFixed(2);
+  $('out').textContent = reward().toFixed(1);
+  $('speed').textContent = (reward() / 24).toFixed(2);
+  $('ring').style.background = `conic-gradient(#3aa5f3 ${p * 100}%, #243244 0)`;
+  const b = $('mine');
+  if (!data.start) b.textContent = 'Start mining';
+  else if (p === 1) b.textContent = 'Claim\n' + reward() + ' MRH';
+  else {
+    const s = Math.ceil((1 - p) * DAY / 1000);
+    b.textContent = 'Mining\n' + [s / 3600, s % 3600 / 60, s % 60]
+      .map(n => String(Math.floor(n)).padStart(2, '0')).join(':');
+  }
+  const done = data.daily === new Date().toDateString();
+  $('daily').disabled = done;
+  $('daily').textContent = done ? 'Claimed today' : 'Claim';
+}
+
+$('mine').onclick = () => {
+  if (!data.start) data.start = Date.now();
+  else if (Date.now() - data.start >= DAY) { data.bal += reward(); data.level++; data.start = 0; }
+  save(); draw();
+};
+$('daily').onclick = () => {
+  data.bal += 5; data.daily = new Date().toDateString(); save(); draw();
+};
+
+draw(); setInterval(draw, 1000);
+</script>
+</body>
+</html>
