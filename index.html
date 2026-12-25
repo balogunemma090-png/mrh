@@ -63,7 +63,8 @@ nav button.on i{background:linear-gradient(#4aaef5,#2496ee);transform:translateY
 <section id="profile">
   <div class="card"><div id="pname">Guest</div><small>Verification: free, coming with the server</small></div>
   <div class="card">TON Wallet<div id="ton" style="display:flex;justify-content:center;margin-top:10px"></div><small>Withdrawals are not open yet.</small></div>
-  <div class="card"><b>💸 Withdraw MRH</b><div class="big" id="wbal"></div><small>Planned minimum: 1,500 MRH</small>
+  <div class="card"><b>💸 Withdraw MRH</b><div class="big" id="wbal"></div><small>Minimum: 500 MRH · Fee: 70 MRH</small>
+  <div class="check" id="get"></div>
   <button class="btn" id="wd" disabled>Withdrawals not open yet</button></div>
   <div class="card"><b>🎫 MRH Pass</b><div class="check" id="c1"></div><div class="check">🕒 Wallet at least 7 days old<br><small>Checked when the server is ready</small></div><div class="check" id="c2"></div><button class="btn" id="pass">Get free pass</button></div>
 </section>
@@ -114,6 +115,7 @@ function draw() {
   const p = data.start ? Math.min((Date.now() - data.start) / DAY, 1) : 0;
   $('bal').textContent = data.bal.toFixed(2);
   $('wbal').textContent = data.bal.toFixed(2) + ' MRH';
+  $('get').textContent = data.bal >= 500 ? `You will receive ${(data.bal - 70).toFixed(2)} MRH` : `Withdraw 500, receive 430. You need ${(500 - data.bal).toFixed(2)} more.`;
   $('earned').textContent = (p * reward()).toFixed(2);
   $('level').textContent = level();
   const L = level(), next = Math.min(L + 1, 500);
