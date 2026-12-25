@@ -53,7 +53,10 @@ nav button.on i{background:linear-gradient(#4aaef5,#2496ee);transform:translateY
 </section>
 
 <section id="friends">
-  <div class="card">Invite friends<br><small>Referral links arrive when we build the server.</small></div>
+  <div class="card">Invite friends<br><small>Get 20 MRH when a new friend claims their first mining.</small>
+  <div class="big" id="count">0</div><small>friends joined</small>
+  <div class="check" id="link" style="word-break:break-all;user-select:all">Open from the bot to see your link</div>
+  <button class="btn" id="invite">Share my link</button></div>
 </section>
 
 <section id="rank">
@@ -158,11 +161,21 @@ async function api(action, method = 'GET') {
     data.start = d.start ? Date.now() - (d.now - d.start) * 1000 : 0;
     data.daily = d.claimed ? new Date().toDateString() : '';
     $('status').textContent = 'Balance';
+    data.id = d.id;
+    $('count').textContent = d.invites;
+    $('link').textContent = refLink();
+    if (action.startsWith('wallet')) data.saved = true;
     save(); draw();
   } catch (e) {
     $('status').textContent = 'Server error: ' + e.message;
   }
 }
+
+const refLink = () => 'https://t.me/MRHMiningBot?startapp=ref_' + data.id;
+$('invite').onclick = () => {
+  if (!online || !data.id) return;
+  tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(refLink()) + '&text=' + encodeURIComponent('Join me on MRH Mining'));
+};
 
 $('mine').onclick = () => {
   if (online) return api('mine', 'POST');
@@ -178,7 +191,7 @@ $('daily').onclick = () => {
 let linked = false;
 function showPass() {
   $('c1').textContent = (linked ? '✅' : '⬜') + ' Wallet connected';
-  $('c2').textContent = (data.pass ? '✅ Pass active (demo)' : '⬜ Pass not claimed');
+  $('c2').textContent = (data.pass ? (online && data.saved ? '✅ Pass active' : '✅ Pass active (demo)') : '⬜ Pass not claimed');
   $('pass').disabled = !linked || !!data.pass;
   $('pass').textContent = data.pass ? 'Pass active' : linked ? 'Get free pass' : 'Connect wallet first';
 }
@@ -199,7 +212,9 @@ if (window.TON_CONNECT_UI) {
     buttonRootId: 'ton',
     actionsConfiguration: {twaReturnUrl: 'https://t.me/MRHMiningBot'}
   });
-  tc.onStatusChange(w => { linked = !!w; showPass(); });
+  tc.onStatusChange(w => { linked = !!w; showPass();
+    if (w && online) api('wallet?a=' + TON_CONNECT_UI.toUserFriendlyAddress(w.account.address), 'POST').then(showPass);
+  });
 }
 </script>
 </body>
