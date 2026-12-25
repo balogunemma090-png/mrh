@@ -45,6 +45,7 @@ nav button.on i{background:linear-gradient(#4aaef5,#2496ee);transform:translateY
 <section id="levels">
   <div class="card">500 levels. Your MRH balance sets your level. Demo only.</div>
   <div id="list"></div>
+  <button class="btn" id="all">View all 500 levels</button>
 </section>
 
 <section id="tasks">
@@ -104,6 +105,7 @@ const level = () => { let L = 1; while (L < 500 && data.bal >= need(L + 1) - 0.0
 const daily = L => Math.max(24, need(L) / 8);
 const reward = () => daily(level());
 const rank = L => 'Miner ' + ['I', 'II', 'III', 'IV', 'V'][Math.ceil(L / 100) - 1];
+let showAll = false, lastList = '';
 const fmt = n => n.toLocaleString('en-US', {maximumFractionDigits: 2});
 
 function draw() {
@@ -116,9 +118,9 @@ function draw() {
   let html = `<div class="badge"><small style="color:#fff">LEVEL</small><b>${L}</b></div>
     <div class="card"><b>${rank(L)}</b><div class="bar"><div style="width:${pct}%"></div></div>
     <small>${L === 500 ? 'Top level reached' : `${fmt(need(next) - data.bal)} MRH more to reach level ${next}`}</small></div>`;
-  for (let i = L; i <= Math.min(L + 5, 500); i++)
-    html += `<div class="card"><div class="row"><b>${i === L ? '✅' : '🔒'} Level ${i}</b><span style="color:#3ddc68">${fmt(daily(i))} /day</span></div><small>Hold ${fmt(need(i))} MRH · ${rank(i)}</small></div>`;
-  $('list').innerHTML = html;
+  for (let i = showAll ? 1 : L; i <= (showAll ? 500 : Math.min(L + 5, 500)); i++)
+    html += `<div class="card"><div class="row"><b>${i <= L ? '✅' : '🔒'} Level ${i}</b><span style="color:#3ddc68">${fmt(daily(i))} /day</span></div><small>Hold ${fmt(need(i))} MRH · ${rank(i)}</small></div>`;
+  if (html !== lastList) $('list').innerHTML = lastList = html;
   if (data.seen && L > data.seen) {
     $('upl').textContent = L; $('upd').textContent = fmt(daily(L)) + ' MRH/day'; $('up').style.display = 'flex';
   }
@@ -159,6 +161,11 @@ function showPass() {
 $('pass').onclick = () => { data.pass = true; save(); showPass(); };
 showPass();
 
+$('all').onclick = () => {
+  showAll = !showAll;
+  $('all').textContent = showAll ? 'Show fewer levels' : 'View all 500 levels';
+  draw();
+};
 draw(); setInterval(draw, 1000);
 
 if (window.TON_CONNECT_UI) {
