@@ -34,7 +34,7 @@ nav button.on i{background:linear-gradient(#4aaef5,#2496ee);transform:translateY
 <header><span>⚡ MRH</span><span id="name">Guest</span></header>
 
 <section id="home" class="on">
-  <div class="card"><small>Balance (demo)</small><div class="big"><span id="bal">0.00</span> MRH</div></div>
+  <div class="card"><small id="status">Balance (demo)</small><div class="big"><span id="bal">0.00</span> MRH</div></div>
   <div class="badge"><small style="color:#fff">LEVEL</small><b id="level">1</b></div>
   <div id="ring"><button id="mine">Start mining</button></div>
   <div class="card"><div class="row"><span>⏱️ Mining speed</span><b><span id="speed">1.00</span> MRH/h</b></div>
@@ -147,12 +147,31 @@ function draw() {
   $('daily').textContent = done ? 'Claimed today' : 'Claim';
 }
 
+const online = !!(tg && tg.initData);
+async function api(action, method = 'GET') {
+  try {
+    const res = await fetch('https://230emma.pythonanywhere.com/api/' + action,
+      {method, headers: {'X-Init-Data': tg.initData}});
+    if (!res.ok) throw new Error(res.status);
+    const d = await res.json();
+    data.bal = d.bal;
+    data.start = d.start ? Date.now() - (d.now - d.start) * 1000 : 0;
+    data.daily = d.claimed ? new Date().toDateString() : '';
+    $('status').textContent = 'Balance';
+    save(); draw();
+  } catch (e) {
+    $('status').textContent = 'Server error: ' + e.message;
+  }
+}
+
 $('mine').onclick = () => {
+  if (online) return api('mine', 'POST');
   if (!data.start) data.start = Date.now();
   else if (Date.now() - data.start >= DAY) { data.bal += reward(); data.start = 0; }
   save(); draw();
 };
 $('daily').onclick = () => {
+  if (online) return api('daily', 'POST');
   data.bal += 5; data.daily = new Date().toDateString(); save(); draw();
 };
 
@@ -172,6 +191,7 @@ $('all').onclick = () => {
   draw();
 };
 draw(); setInterval(draw, 1000);
+if (online) api('me');
 
 if (window.TON_CONNECT_UI) {
   const tc = new TON_CONNECT_UI.TonConnectUI({
