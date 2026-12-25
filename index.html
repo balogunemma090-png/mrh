@@ -23,6 +23,9 @@ nav button.on{color:#3aa5f3;font-weight:700}
 .badge{width:150px;height:150px;margin:8px auto;border-radius:36px;background:linear-gradient(#4aaef5,#2496ee);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 8px 40px #2496ee66}
 .badge b{font-size:64px}
 .row{display:flex;justify-content:space-between;padding:8px 0}
+nav button i{display:block;font-style:normal;font-size:22px;width:46px;height:40px;line-height:40px;margin:0 auto 4px;border-radius:14px;background:#263143}
+nav button.on i{background:linear-gradient(#4aaef5,#2496ee);transform:translateY(-10px);box-shadow:0 6px 16px #2496ee88}
+.check{background:#ffffff10;border-radius:14px;padding:10px;margin-top:8px;text-align:left}
 </style>
 </head>
 <body>
@@ -57,15 +60,16 @@ nav button.on{color:#3aa5f3;font-weight:700}
 <section id="profile">
   <div class="card"><div id="pname">Guest</div><small>Verification: free, coming with the server</small></div>
   <div class="card">TON Wallet<div id="ton" style="display:flex;justify-content:center;margin-top:10px"></div><small>Withdrawals are not open yet.</small></div>
+  <div class="card"><b>🎫 MRH Pass</b><div class="check" id="c1"></div><div class="check">🕒 Wallet at least 7 days old<br><small>Checked when the server is ready</small></div><div class="check" id="c2"></div><button class="btn" id="pass">Get free pass</button></div>
 </section>
 
 <nav>
-  <button data-p="home" class="on">⛏️<br>Mine</button>
-  <button data-p="levels">🚀<br>Level</button>
-  <button data-p="tasks">📋<br>Tasks</button>
-  <button data-p="friends">👥<br>Friends</button>
-  <button data-p="rank">🏆<br>Rank</button>
-  <button data-p="profile">👛<br>Wallet</button>
+  <button data-p="home" class="on"><i>⛏️</i>Mine</button>
+  <button data-p="levels"><i>🚀</i>Level</button>
+  <button data-p="tasks"><i>📋</i>Tasks</button>
+  <button data-p="friends"><i>👥</i>Friends</button>
+  <button data-p="rank"><i>🏆</i>Rank</button>
+  <button data-p="profile"><i>👛</i>Wallet</button>
 </nav>
 
 <script src="https://unpkg.com/@tonconnect/ui@latest/dist/tonconnect-ui.min.js"></script>
@@ -128,14 +132,25 @@ $('daily').onclick = () => {
   data.bal += 5; data.daily = new Date().toDateString(); save(); draw();
 };
 
+let linked = false;
+function showPass() {
+  $('c1').textContent = (linked ? '✅' : '⬜') + ' Wallet connected';
+  $('c2').textContent = (data.pass ? '✅ Pass active (demo)' : '⬜ Pass not claimed');
+  $('pass').disabled = !linked || !!data.pass;
+  $('pass').textContent = data.pass ? 'Pass active' : linked ? 'Get free pass' : 'Connect wallet first';
+}
+$('pass').onclick = () => { data.pass = true; save(); showPass(); };
+showPass();
+
 draw(); setInterval(draw, 1000);
 
 if (window.TON_CONNECT_UI) {
-  new TON_CONNECT_UI.TonConnectUI({
+  const tc = new TON_CONNECT_UI.TonConnectUI({
     manifestUrl: 'https://balogunemma090-png.github.io/mrh/tonconnect-manifest.json',
     buttonRootId: 'ton',
     actionsConfiguration: {twaReturnUrl: 'https://t.me/MRHMiningBot'}
   });
+  tc.onStatusChange(w => { linked = !!w; showPass(); });
 }
 </script>
 </body>
