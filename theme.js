@@ -88,6 +88,22 @@ nav button.on i{background:none;box-shadow:none;transform:none}
   if (!L10N[lang]) lang = 'en';
   const t = k => L10N[lang][k];
 
+  // Menu icons
+  const ICONS = {
+    home: '<path d="M14 4l6 6M17 7L5 19M13 5c-3-2-7-2-9 0 4 0 7 1 9 3M19 11c2 3 2 7 0 9 0-4-1-7-3-9"/>',
+    levels: '<path d="M4 20h16M6 20v-5M12 20v-9M18 20V5M14 8l4-4 4 4"/>',
+    tasks: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.500 12l2 2 4-4M9 17h6"/>',
+    friends: '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 010 6.500M18 14c2.500.8 3.500 3 3.500 6"/>',
+    rank: '<path d="M8 4h8v5a4 4 0 01-8 0zM8 6H4c0 3 2 4 4 4M16 6h4c0 3-2 4-4 4M12 13v4M8 20h8M10 17h4v3h-4z"/>',
+    profile: '<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M6 6l10-3v3M15 13h6"/>',
+    payouts: '<path d="M12 15V3M7 8l5-5 5 5M4 14v5a2 2 0 002 2h12a2 2 0 002-2v-5"/>'
+  };
+  window.mrhIcon = n => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`;
+  document.querySelectorAll('nav button[data-p]').forEach(b => {
+    if (ICONS[b.dataset.p]) b.querySelector('i').innerHTML = window.mrhIcon(b.dataset.p);
+  });
+  document.head.insertAdjacentHTML('beforeend', '<style>nav button i{display:flex;align-items:center;justify-content:center;height:30px;line-height:0;margin:0 0 4px}nav button{color:#9fb0d0}nav button.on{color:#ffc93c}</style>');
+
   // Header
   const top = el('div', '');
   top.id = 'top';

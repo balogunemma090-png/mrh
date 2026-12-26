@@ -224,13 +224,13 @@ if (window.TON_CONNECT_UI) {
     actionsConfiguration: {twaReturnUrl: 'https://t.me/MRHMiningBot'}
   });
   tc.onStatusChange(w => { linked = !!w; showPass();
-    if (w && online) api('wallet?a=' + TON_CONNECT_UI.toUserFriendlyAddress(w.account.address), 'POST').then(showPass);
+    if (w && online) api('wallet?a=' + TON_CONNECT_UI.toUserFriendlyAddress(w.account.address), 'POST').then(() => { showPass(); if (window.mrhRefresh) window.mrhRefresh(); });
   });
 }
 </script>
-<script src="extra.js?v=1"></script>
-<script src="shift.js?v=2"></script>
-<script src="w.js?v=5"></script>
-<script src="theme.js?v=2"></script>
+<script src="extra.js?v=2"></script>
+<script src="shift.js?v=3"></script>
+<script src="w.js?v=6"></script>
+<script src="theme.js?v=3"></script>
 </body>
 </html>

@@ -35,9 +35,9 @@
       (!data.start ? ' · Not mining' : p < 1 ? ` · ⏱ ${Math.floor(left / 60)}h ${left % 60}m` : ' · Ready to claim');
     $('fill').style.width = p * 100 + '%';
     $('claim').textContent = data.start ? 'Claim' : 'Start';
-    $('claim').disabled = !!data.start && p < 1;
+    $('claim').disabled = !!data.start && p * DAY < 61000;
 
-    if (started && !data.start && data.bal > before) {
+    if (started && data.start - started > 30000 && data.bal > before) {
       $('toast').textContent = `✅ +${fmt(data.bal - before)} MRH collected!`;
       $('toast').style.display = 'block';
       setTimeout(() => $('toast').style.display = 'none', 3000);

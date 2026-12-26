@@ -47,7 +47,20 @@
     });
   }
 
+  let banned = [], admin;
+  async function manage(action, id) {
+    try {
+      const res = await fetch('https://230emma.pythonanywhere.com/a/' + action + (id ? '?id=' + id : ''),
+        {method: id ? 'POST' : 'GET', headers: {'X-Init-Data': tg.initData}});
+      if (!res.ok) throw new Error('Server error ' + res.status);
+      banned = (await res.json()).banned;
+      if (id) x('admin').then(showAdmin).catch(fail);
+      else if (admin) showAdmin(admin);
+    } catch (e) { fail(e); }
+  }
+
   function showAdmin(d) {
+    admin = d;
     panel.textContent = '';
     const form = make('div', `🛠️ Admin · ${d.count} users`, 'card', panel);
     const field = hint => {
@@ -68,13 +81,20 @@
       const card = make('div', `${u.name} · ${u.bal.toFixed(2)} MRH · ${u.invites} invites`, 'card', panel);
       const w = make('div', u.wallet || 'No wallet', 'check', card);
       w.style.cssText = 'word-break:break-all;user-select:all';
+      if (u.id === tg.initDataUnsafe.user.id) return;
+      const off = banned.includes(u.id);
+      if (off) make('div', '⛔ Suspended', 'check', card);
+      make('button', off ? 'Restore user' : 'Suspend user', 'btn', card).onclick = () =>
+        tg.showConfirm(`${off ? 'Restore' : 'Suspend'} ${u.name}?`, yes => yes && manage(off ? 'restore' : 'suspend', u.id));
+      make('button', 'Delete user', 'btn', card).onclick = () =>
+        tg.showConfirm(`Delete ${u.name}? Their MRH and history are erased. This cannot be undone.`, yes => yes && manage('delete', u.id));
     });
   }
 
   const load = page => {
     if (page === 'rank') x('board').then(showBoard).catch(fail);
     if (page === 'tasks') x('tasks').then(d => showTasks(d.tasks)).catch(fail);
-    if (page === 'profile') x('tasks').then(d => d.admin && x('admin').then(showAdmin)).catch(fail);
+    if (page === 'profile') x('tasks').then(d => d.admin && x('admin').then(a => { showAdmin(a); manage('list'); })).catch(fail);
   };
   document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => load(b.dataset.p)));
 })();

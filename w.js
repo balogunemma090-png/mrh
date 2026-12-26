@@ -16,6 +16,13 @@
   const ageRow = make('div', '', 'check', passCard);
   const passRow = make('div', '', 'check', passCard);
   const activate = make('button', 'Activate pass', 'btn', passCard);
+  const unlink = make('button', 'Remove saved wallet', 'btn', passCard);
+  unlink.style.display = 'none';
+  unlink.onclick = () => tg.showConfirm('Remove the saved wallet?', async yes => {
+    if (!yes) return;
+    await fetch('https://230emma.pythonanywhere.com/a/unlink', {method: 'POST', headers: {'X-Init-Data': tg.initData}});
+    w('list');
+  });
 
   const card = make('div', '', 'card', $('profile'));
   make('b', '💸 Withdraw MRH', '', card);
@@ -48,7 +55,7 @@
     document.body.insertBefore(section, document.querySelector('nav'));
     const tab = make('button', '', '', document.querySelector('nav'));
     tab.dataset.p = 'adm';
-    make('i', '📤', '', tab);
+    make('i', '', '', tab).innerHTML = window.mrhIcon('payouts');
     tab.appendChild(document.createTextNode('Payouts'));
     tab.onclick = () => {
       document.querySelectorAll('nav button, section').forEach(x => x.classList.remove('on'));
@@ -72,15 +79,17 @@
 
   function show(d) {
     last = d;
+    const has = linked || d.wallet;
+    unlink.style.display = d.address && !linked ? '' : 'none';
     if (!busy) {
-      walletRow.textContent = (linked ? '✅' : '⬜') + ' Wallet connected';
+      walletRow.textContent = d.address ? `✅ Wallet saved: ${d.address.slice(0, 6)}...${d.address.slice(-6)}` : linked ? '✅ Wallet connected' : '⬜ No wallet yet';
       ageRow.textContent = d.days_left ? `🕒 Account 7 days old: ${d.days_left} day(s) left` : '✅ Account at least 7 days old';
       passRow.textContent = d.passed ? '✅ Pass fully active' : '⬜ Pass not active';
-      activate.textContent = d.passed ? 'Pass active' : d.days_left ? `Available in ${d.days_left} day(s)` : linked ? 'Activate pass' : 'Connect wallet first';
-      activate.disabled = d.passed || d.days_left > 0 || !linked;
+      activate.textContent = d.passed ? 'Pass active' : d.days_left ? `Available in ${d.days_left} day(s)` : has ? 'Activate pass' : 'Connect wallet first';
+      activate.disabled = d.passed || d.days_left > 0 || !has;
     }
-    send.disabled = !d.passed || !linked;
-    send.textContent = !d.passed ? 'Activate your pass first' : linked ? 'Request withdrawal' : 'Connect wallet first';
+    send.disabled = !d.passed || !has;
+    send.textContent = !d.passed ? 'Activate your pass first' : has ? 'Request withdrawal' : 'Connect wallet first';
     history.textContent = '';
     d.mine.forEach(r => make('div', `${r.day}: ${r.amount} MRH (you get ${r.amount - 70}) · ${r.status}`, 'check', history));
     if (!d.admin) return;
@@ -106,5 +115,6 @@
   };
   send.onclick = () => w('request', {amount: parseInt(input.value) || 0}, 'POST');
   document.querySelector('nav button[data-p=profile]').addEventListener('click', () => w('list'));
+  window.mrhRefresh = () => w('list');
   w('list');
 })();
