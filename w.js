@@ -40,6 +40,7 @@
     panel.textContent = '';
     if (!d.admin) return;
     const box = make('div', `📤 Withdrawal requests: ${d.pending.length}`, 'card', panel);
+    make("div", "💼 Returned to you from paid withdrawals: " + d.kept + " MRH", "check", box);
     d.pending.forEach(r => {
       const item = make('div', `${r.name} (${r.user}) · ${r.day} · send ${r.amount - 70} MRH`, 'check', box);
       const address = make('div', r.wallet, '', item);
