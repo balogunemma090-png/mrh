@@ -64,12 +64,12 @@ nav button.on i{background:linear-gradient(#4aaef5,#2496ee);transform:translateY
 </section>
 
 <section id="profile">
-  <div class="card"><div id="pname">Guest</div><small>Verification: free, coming with the server</small></div>
+  <div class="card"><div id="pname">Guest</div></div>
   <div class="card">TON Wallet<div id="ton" style="display:flex;justify-content:center;margin-top:10px"></div><small>Connect your wallet to request a withdrawal.</small></div>
   <div class="card"><b>💸 Withdraw MRH</b><div class="big" id="wbal"></div><small>Minimum: 500 MRH · Fee: 70 MRH</small>
   <div class="check" id="get"></div>
   <button class="btn" id="wd" disabled>Withdrawals not open yet</button></div>
-  <div class="card"><b>🎫 MRH Pass</b><div class="check" id="c1"></div><div class="check">🕒 Wallet at least 7 days old<br><small>Checked when the server is ready</small></div><div class="check" id="c2"></div><button class="btn" id="pass">Get free pass</button></div>
+  <div class="card"><b>🎫 MRH Pass</b><div class="check" id="c1"></div><div class="check" id="c2"></div><button class="btn" id="pass">Get free pass</button></div>
 </section>
 
 <div id="up"><div style="font-size:48px">🚀</div><div class="badge"><small style="color:#fff">LEVEL</small><b id="upl"></b></div>
@@ -89,9 +89,17 @@ nav button.on i{background:linear-gradient(#4aaef5,#2496ee);transform:translateY
 <script>
 const $ = id => document.getElementById(id);
 const DAY = 24 * 60 * 60 * 1000, REWARD = 24;
+const UID = String((window.Telegram && Telegram.WebApp.initDataUnsafe.user || {}).id || '');
+const KEY = 'mrh' + UID;
+try {
+  if (UID && localStorage.getItem('mrh_uid') !== UID) {
+    Object.keys(localStorage).filter(k => k.startsWith('ton-connect')).forEach(k => localStorage.removeItem(k));
+    localStorage.setItem('mrh_uid', UID);
+  }
+} catch (e) {}
 let data = {bal: 0, start: 0, daily: '', level: 1};
-try { data = {...data, ...JSON.parse(localStorage.getItem('mrh') || '{}')}; } catch (e) {}
-const save = () => { try { localStorage.setItem('mrh', JSON.stringify(data)); } catch (e) {} };
+try { data = {...data, ...JSON.parse(localStorage.getItem(KEY) || '{}')}; } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} };
 
 const tg = window.Telegram && Telegram.WebApp;
 if (tg) {
@@ -219,6 +227,6 @@ if (window.TON_CONNECT_UI) {
 </script>
 <script src="extra.js?v=1"></script>
 <script src="shift.js?v=1"></script>
-<script src="w.js?v=2"></script>
+<script src="w.js?v=3"></script>
 </body>
 </html>

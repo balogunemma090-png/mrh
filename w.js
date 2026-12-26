@@ -10,7 +10,7 @@
   $('wd').parentElement.style.display = 'none';
   const card = make('div', '', 'card', $('profile'));
   make('b', '💸 Withdraw MRH', '', card);
-  make('div', 'Minimum 500 · Fee 70. MRH has not launched and has no cash value. A request is recorded for review and payment is not guaranteed.', 'check', card);
+  make('div', 'Minimum 500 · Fee 70. Requests are reviewed. Payment is not guaranteed.', 'check', card);
   const input = make('input', '', 'check', card);
   input.type = 'number';
   input.placeholder = 'Amount (500 or more)';
