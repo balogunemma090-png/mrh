@@ -44,13 +44,12 @@ nav button.on{background:linear-gradient(#0f4fd0,#06183f);color:#ffc93c;font-wei
 </head>
 <body>
 <div id="splash"><img src="welcome.jpg?v=1" alt="Welcome to MRH Mining" style="width:100%;max-height:85vh;object-fit:contain"><div style="color:#ffc93c;font-weight:700;margin-top:12px">Loading...</div></div>
-<script>setTimeout(function(){var s=document.getElementById('splash');s.style.opacity=0;setTimeout(function(){s.remove();window.mrhReady=true},500)},3000)</script>
+<script>(function(){var t=Date.now(),i=setInterval(function(){var d=Date.now()-t;if((window.mrhLoaded&&d>1500)||d>12000){clearInterval(i);var s=document.getElementById('splash');s.style.opacity=0;setTimeout(function(){s.remove();window.mrhReady=true},500)}},200)})()</script>
 <div class="brand">✦ MRH ✦</div>
 <div id="head"></div>
 <main id="page"></main>
 <nav id="nav"></nav>
 <div id="tour"></div>
-<script src="https://unpkg.com/@tonconnect/ui@latest/dist/tonconnect-ui.min.js"></script>
-<script src="app.js?v=32"></script>
+<script src="app.js?v=33"></script>
 </body>
 </html>

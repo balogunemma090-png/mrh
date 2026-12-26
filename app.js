@@ -95,14 +95,17 @@ function balance(d) {
   S.start = d.start ? Date.now() - (d.now - d.start) * 1000 : 0;
 }
 
+let loaded = false;
 async function refresh() {
   if (!online) return render();
   try {
-    balance(await call('/api/me'));
-    const [me, w, v, x] = await Promise.all([call('/p/me'), call('/w/list'), call('/v/state'), call('/x/tasks')]);
+    const [mine, me, w, v, x] = await Promise.all([call('/api/me'), call('/p/me'), call('/w/list'), call('/v/state'), call('/x/tasks')]);
+    balance(mine);
+    loaded = true;
     Object.assign(S, {me, w, v, tasks: x.tasks});
     stamp = Date.now();
   } catch (e) { fail(e); }
+  window.mrhLoaded = true;
   render();
 }
 // every action: send it, show any message, then reload what changed
@@ -182,14 +185,15 @@ tasks(p) {
   const today = v.today ? Math.max(v.days, 1) : v.days + 1;
   el('small', '', top, T('dayof', today));
   const days = el('div', 'days', card);
+  const ticked = v.today ? Math.max(v.days, 1) : v.days;
   for (let n = 1; n <= 7; n++) {
-    const d = el('div', n <= v.days ? 'd' : '', days);
-    el('b', '', d, n <= v.days ? '✓' : n);
+    const d = el('div', n <= ticked ? 'd' : '', days);
+    el('b', '', d, n <= ticked ? '✓' : n);
     el('small', '', d, '+' + (n + 4));
   }
   if (v.today) {
     const left = Math.max(0, v.wait - (Date.now() - stamp) / 1000);
-    el('div', 'ghost', card, T('next', `${Math.floor(left / 3600)}h ${Math.floor(left % 3600 / 60)}m`));
+    el('div', 'ghost', card, '✓ Claimed today · ' + T('next', `${Math.floor(left / 3600)}h ${Math.floor(left % 3600 / 60)}m`));
   } else button('gold', card, T('claimday', today + 4), () => act('/v/daily'));
 
   el('h3', '', p, T('more'));
@@ -277,7 +281,10 @@ rank(p) {
   if (rankTab === 'top' || !S.w.admin) {
     const list = el('div', 'card', p);
     el('b', '', list, '🏆 Top miners');
-    S.top.forEach((u, i) => person(list, u.name, fmt(u.bal) + ' MRH', i + 1));
+    S.top.forEach((u, i) => {
+      person(list, u.name, T('level') + ' ' + levelOf(u.bal), i + 1);
+      el('b', 'y', list.lastChild, fmt(u.bal) + ' MRH').style.whiteSpace = 'nowrap';
+    });
     return;
   }
   el('small', 'mid', p, `${S.users.length} members · only you see this`);
@@ -304,9 +311,10 @@ profile(p) {
   if (w.address) el('small', '', card, w.address.slice(0, 6) + '...' + w.address.slice(-6));
   const two = el('div', 'box split', card);
   const a = el('div', '', two); el('small', '', a, 'Mined balance'); el('h2', '', a, fmt(Math.floor(S.bal * 100) / 100));
-  button('violet', card, linked ? 'Disconnect wallet' : w.address ? 'Change wallet' : 'Connect TON wallet',
-    () => tc ? (linked ? tc.disconnect() : tc.openModal()) : alertUser('Wallet is still loading'));
-  if (w.address && !linked) button('ghost', card, 'Remove saved wallet', () => confirmUser('Remove the saved wallet?', () => act('/a/unlink')));
+  button('violet', card, has ? 'Disconnect wallet' : 'Connect wallet', () => {
+    if (has) return confirmUser('Disconnect your wallet?', unlinkWallet);
+    tc ? tc.openModal() : alertUser('Wallet is still loading, try again');
+  });
 
   const pass = el('div', 'card', p);
   el('b', '', pass, '✔ Verification');
@@ -390,6 +398,13 @@ function render() {
   if (S.w.admin !== navAdmin) nav();
 }
 
+async function unlinkWallet() {
+  try { if (tc && linked) await tc.disconnect(); } catch (e) {}
+  linked = false;
+  S.w.address = null;
+  await act('/a/unlink');
+}
+
 function tick() {
   if (!live) return;
   const p = S.start ? Math.min((Date.now() - S.start) / DAY, 1) : 0;
@@ -400,6 +415,7 @@ function tick() {
   live.fill.style.width = p * 100 + '%';
   live.button.textContent = S.start ? `⛏ ${T('claim')} ${(Math.floor(earned * 100) / 100).toFixed(2)} MRH` : '⛏ ' + T('activate');
   live.button.disabled = !!S.start && p * DAY < 61000;
+  if (online && !loaded) { live.button.textContent = '⏳ Loading...'; live.button.disabled = true; }
 }
 setInterval(tick, 1000);
 
@@ -456,7 +472,8 @@ if (!store('mrh_tour_' + UID)) {
   const wait = setInterval(() => { if (window.mrhReady) { clearInterval(wait); tour(1); } }, 200);
 }
 
-if (window.TON_CONNECT_UI) {
+function startWallet() {
+  if (!window.TON_CONNECT_UI) return;
   tc = new TON_CONNECT_UI.TonConnectUI({
     manifestUrl: 'https://balogunemma090-png.github.io/mrh/tonconnect-manifest.json',
     actionsConfiguration: {twaReturnUrl: 'https://t.me/MRHMiningBot'}
@@ -470,4 +487,8 @@ if (window.TON_CONNECT_UI) {
     if (page === 'profile') render();
   });
 }
+const walletTool = document.createElement('script');
+walletTool.src = 'https://unpkg.com/@tonconnect/ui@latest/dist/tonconnect-ui.min.js';
+walletTool.onload = startWallet;
+document.head.appendChild(walletTool);
 })();
