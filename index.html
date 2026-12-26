@@ -65,7 +65,7 @@ nav button.on i{background:linear-gradient(#4aaef5,#2496ee);transform:translateY
 
 <section id="profile">
   <div class="card"><div id="pname">Guest</div><small>Verification: free, coming with the server</small></div>
-  <div class="card">TON Wallet<div id="ton" style="display:flex;justify-content:center;margin-top:10px"></div><small>Withdrawals are not open yet.</small></div>
+  <div class="card">TON Wallet<div id="ton" style="display:flex;justify-content:center;margin-top:10px"></div><small>Connect your wallet to request a withdrawal.</small></div>
   <div class="card"><b>💸 Withdraw MRH</b><div class="big" id="wbal"></div><small>Minimum: 500 MRH · Fee: 70 MRH</small>
   <div class="check" id="get"></div>
   <button class="btn" id="wd" disabled>Withdrawals not open yet</button></div>
@@ -108,7 +108,7 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
 // 500 levels from the MRH schedule
 const need = L => L <= 100 ? (L - 1) * 12500 / 99 : L <= 200 ? 12500 + (L - 100) * 187.5 : 31250 + (L - 200) * 312.5;
 const level = () => { let L = 1; while (L < 500 && data.bal >= need(L + 1) - 0.01) L++; return L; };
-const daily = L => Math.max(24, need(L) / 8);
+const daily = L => Math.max(24, need(L) * 0.12);
 const reward = () => daily(level());
 const rank = L => 'Miner ' + ['I', 'II', 'III', 'IV', 'V'][Math.ceil(L / 100) - 1];
 let showAll = false, lastList = '';
@@ -219,5 +219,6 @@ if (window.TON_CONNECT_UI) {
 </script>
 <script src="extra.js?v=1"></script>
 <script src="shift.js?v=1"></script>
+<script src="w.js?v=1"></script>
 </body>
 </html>
