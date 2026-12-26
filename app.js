@@ -124,7 +124,7 @@ async function load(p) {
       S.top = (await call('/x/board')).top;
       if (S.w.admin) { S.users = (await call('/x/admin')).users; S.banned = (await call('/a/list')).banned; }
     }
-    if (p === 'payouts') S.w = await call('/w/list');
+    if (p === 'payouts') { S.w = await call('/w/list'); posts = await call('/r/list'); }
   } catch (e) { fail(e); }
   if (page === p) render();
 }
@@ -157,6 +157,8 @@ function header() {
 
 let live = null;
 const proofs = {};
+let posts = {sent: [], proof: []};
+const STATUS = {pending: '⏳ Queued', paid: '✅ Successful', rejected: '❌ Rejected'};
 const PAGES = {
 home(p) {
   const space = el('div', 'card space', p);
@@ -271,7 +273,10 @@ friends(p) {
   el('h3', '', p, `👷 My Crew (${me.crew.length})`);
   const list = el('div', 'card', p);
   if (!me.crew.length) el('small', '', list, 'No friends yet. Share your link.');
-  me.crew.forEach(f => person(list, f.name, f.passed ? '✅ verified' : 'not verified', 'Lv ' + f.level));
+  me.crew.forEach(f => {
+    person(list, f.name, f.passed ? '✅ verified' : 'not verified');
+    el('b', 'y', list.lastChild, 'Lv ' + f.level).style.whiteSpace = 'nowrap';
+  });
 },
 rank(p) {
   if (S.w.admin) {
@@ -341,7 +346,16 @@ profile(p) {
   input.oninput();
   button('gold', out, !w.passed ? 'Verify your account first' : has ? 'Request withdrawal' : 'Connect wallet first',
     () => act('/w/request', {amount: parseInt(input.value) || 0})).disabled = !w.passed || !has;
-  w.mine.forEach(r => el('div', 'box', out, `${r.day}: ${r.amount} MRH (you get ${r.amount - FEE}) · ${r.status}`));
+  const history = el('div', 'card', p);
+  el('b', '', history, '📋 My withdrawals');
+  if (!w.mine.length) el('div', 'box', history, 'No withdrawals yet.');
+  w.mine.forEach(r => {
+    const item = el('div', 'box', history);
+    const top = el('div', 'row', item);
+    el('b', '', top, `${r.amount} MRH`);
+    el('b', r.status === 'paid' ? 'g' : r.status === 'rejected' ? 'r' : 'y', top, STATUS[r.status]);
+    el('small', '', item, `${r.day} · ` + (r.status === 'rejected' ? 'MRH returned to your balance' : `you get ${r.amount - FEE} MRH`));
+  });
 
   el('h3', '', p, '⚙️ ' + T('settings'));
   const set = el('div', 'card', p);
@@ -371,18 +385,32 @@ payouts(p) {
   el('b', '', wait, `📤 Waiting to be paid: ${w.pending.length}`);
   if (!w.pending.length) el('div', 'box', wait, 'Nobody has asked to withdraw yet.');
   w.pending.forEach(r => {
-    const two = el('div', 'split', request(wait, r));
+    const item = request(wait, r);
+    el('b', 'y', item, STATUS.pending);
+    const two = el('div', 'split', item);
     const proof = el('input', '', two.parentNode);
     proof.placeholder = 'Paste the Tonviewer link after you pay';
     proof.value = proofs[r.id] || '';
     proof.oninput = () => proofs[r.id] = proof.value;
     two.parentNode.insertBefore(proof, two);
     button('gold', two, 'Mark paid', () => confirmUser('Post this proof to the channel?', () => act('/r/paid', {id: r.id, tx: proof.value})));
-    button('violet', two, 'Reject', () => confirmUser('Reject and give the MRH back?', () => act('/w/reject', {id: r.id})));
+    button('violet', two, 'Reject', () => confirmUser('Reject and give the MRH back?', () => act('/r/reject', {id: r.id})));
   });
   const done = el('div', 'card', p);
   el('b', '', done, '📜 History');
-  w.history.forEach(r => el('small', 'mid', request(done, r), r.status.toUpperCase()));
+  w.history.forEach(r => {
+    const item = request(done, r);
+    el('b', r.status === 'paid' ? 'g' : 'r', item, STATUS[r.status]);
+    if (posts.sent.includes(r.id)) return el('small', 'mid', item, '✓ Sent to the channel');
+    let link = null;
+    if (r.status === 'paid' && !posts.proof.includes(r.id)) {
+      link = el('input', '', item);
+      link.placeholder = 'Paste the Tonviewer link of this payment';
+      link.value = proofs[r.id] || '';
+      link.oninput = () => proofs[r.id] = link.value;
+    }
+    button('gold', item, '🔁 Send to channel again', () => act('/r/retry', link ? {id: r.id, tx: link.value} : {id: r.id}));
+  });
 }
 };
 
@@ -448,7 +476,7 @@ function nav() {
   const bar = $('nav');
   bar.textContent = '';
   ['home', 'tasks', 'levels', 'friends', 'rank', 'profile'].concat(navAdmin ? ['payouts'] : []).forEach(k => {
-    const b = button(page === k ? 'on' : '', bar, undefined, () => { page = k; if (k === 'tasks') popAd(); nav(); render(); scrollTo(0, 0); load(k); if (k === 'tasks' || k === 'friends') refresh(); });
+    const b = button(page === k ? 'on' : '', bar, undefined, () => { page = k; if (k === 'tasks') popAd(); nav(); render(); scrollTo(0, 0); load(k); if (k === 'tasks' || k === 'friends' || k === 'profile') refresh(); });
     b.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
     el('span', '', b, T(k));
   });
