@@ -31,6 +31,9 @@ nav button.on i{background:linear-gradient(#4aaef5,#2496ee);transform:translateY
 </style>
 </head>
 <body>
+<div id="splash" style="position:fixed;inset:0;z-index:99;background:#000;display:flex;align-items:center;justify-content:center;flex-direction:column;transition:opacity .5s">
+<img src="welcome.jpg?v=1" alt="Welcome to MRH Mining" style="width:100%;max-height:85vh;object-fit:contain"><div style="color:#ffc93c;font-weight:700;margin-top:12px">Loading...</div></div>
+<script>setTimeout(function(){var s=document.getElementById('splash');s.style.opacity=0;setTimeout(function(){s.remove()},500)},3000)</script>
 <header><span>⚡ MRH</span><span id="name">Guest</span></header>
 
 <section id="home" class="on">
@@ -226,7 +229,8 @@ if (window.TON_CONNECT_UI) {
 }
 </script>
 <script src="extra.js?v=1"></script>
-<script src="shift.js?v=1"></script>
+<script src="shift.js?v=2"></script>
 <script src="w.js?v=5"></script>
+<script src="theme.js?v=2"></script>
 </body>
 </html>

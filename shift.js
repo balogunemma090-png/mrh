@@ -29,7 +29,8 @@
   function tick() {
     const p = data.start ? Math.min((Date.now() - data.start) / DAY, 1) : 0;
     const left = Math.ceil((1 - p) * DAY / 60000);
-    $('amt').textContent = '🪙 ' + (p * reward()).toFixed(4);
+    if (!$('amt').firstElementChild) $('amt').innerHTML = '<img src="logo.png" alt=""><span></span>';
+    $('amt').lastElementChild.textContent = (p * reward()).toFixed(4);
     $('info').textContent = `⚡ ${(reward() / 24).toFixed(2)} MRH/h` +
       (!data.start ? ' · Not mining' : p < 1 ? ` · ⏱ ${Math.floor(left / 60)}h ${left % 60}m` : ' · Ready to claim');
     $('fill').style.width = p * 100 + '%';
