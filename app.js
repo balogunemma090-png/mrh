@@ -171,7 +171,7 @@ home(p) {
   el('small', 'c', b, title(L));
   live.tank = el('small', '', p);
   live.fill = el('i', '', el('div', 'bar', p));
-  live.button = button('gold big', p, '', () => act('/api/mine'));
+  live.button = button('gold big', p, '', () => act('/api/mine').then(popAd));
   tick();
 },
 tasks(p) {
@@ -208,7 +208,7 @@ tasks(p) {
       if (!opened[t.id]) { opened[t.id] = true; render(); return openLink(t.link); }
       act('/x/claim', {id: t.id});
     }, t.done));
-  if (v.ads.block && window.Adsgram) task('▶', 'Watch video ads', v.ads.reward, `${v.ads.seen}/${v.ads.limit} today`, 'Watch', watch, v.ads.seen >= v.ads.limit);
+  if (v.ads.block && !v.ads.block.startsWith('int-') && window.Adsgram) task('▶', 'Watch video ads', v.ads.reward, `${v.ads.seen}/${v.ads.limit} today`, 'Watch', watch, v.ads.seen >= v.ads.limit);
   task('@', 'Add bot to your name', 20, '@MRHMiningBot', 'Claim', () => act('/v/name'), v.name);
   task('🪪', 'Invite link in your bio', 20, 'one time', 'Check', () => act('/v/bio'), v.bio);
   if (!v.bio) button('ghost', list, 'Copy my invite link', () => navigator.clipboard && navigator.clipboard.writeText(refLink()).then(() => alertUser('Link copied')));
@@ -400,6 +400,13 @@ function tick() {
 }
 setInterval(tick, 1000);
 
+let lastAd = 0;
+function popAd() {
+  const id = S.v.ads.block;
+  if (!id.startsWith('int-') || !window.Adsgram || Date.now() - lastAd < 180000) return;
+  lastAd = Date.now();
+  window.Adsgram.init({blockId: id}).show().catch(() => {});
+}
 function watch() {
   window.Adsgram.init({blockId: S.v.ads.block}).show()
     .then(() => setTimeout(refresh, 2000))
@@ -416,7 +423,7 @@ function nav() {
   const bar = $('nav');
   bar.textContent = '';
   ['home', 'tasks', 'levels', 'friends', 'rank', 'profile'].concat(navAdmin ? ['payouts'] : []).forEach(k => {
-    const b = button(page === k ? 'on' : '', bar, undefined, () => { page = k; nav(); render(); scrollTo(0, 0); load(k); if (k === 'tasks' || k === 'friends') refresh(); });
+    const b = button(page === k ? 'on' : '', bar, undefined, () => { page = k; if (k === 'tasks') popAd(); nav(); render(); scrollTo(0, 0); load(k); if (k === 'tasks' || k === 'friends') refresh(); });
     b.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
     el('span', '', b, T(k));
   });
