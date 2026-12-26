@@ -7,230 +7,50 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
-body{background:radial-gradient(circle at 50% 30%,#1b3a55,#161d27 60%);color:#fff;min-height:100vh;padding:16px 16px 90px}
-header{display:flex;justify-content:space-between;margin-bottom:16px;font-weight:700}
-.card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:16px;margin-bottom:12px;text-align:center}
-.big{font-size:36px;font-weight:800;color:#3aa5f3}
-small{color:#a9b0d6}
-#ring{width:220px;height:220px;border-radius:50%;margin:24px auto;display:flex;align-items:center;justify-content:center;background:conic-gradient(#3aa5f3 0%,#243244 0)}
-#mine{width:190px;height:190px;border-radius:50%;border:0;background:#1d2633;color:#fff;font-size:22px;font-weight:700;white-space:pre-line}
-.btn{border:0;border-radius:14px;padding:12px 18px;margin-top:10px;width:100%;background:linear-gradient(#4aaef5,#2496ee);color:#fff;font-weight:700}
-.btn:disabled{opacity:.4}
-section{display:none}section.on{display:block}
-nav{position:fixed;left:8px;right:8px;bottom:8px;display:flex;background:#1d2633;border-radius:20px;padding:6px}
-nav button{flex:1;background:none;border:0;color:#a9b0d6;padding:8px 0;font-size:12px}
-nav button.on{color:#3aa5f3;font-weight:700}
-.badge{width:150px;height:150px;margin:8px auto;border-radius:36px;background:linear-gradient(#4aaef5,#2496ee);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 8px 40px #2496ee66}
-.badge b{font-size:64px}
-.row{display:flex;justify-content:space-between;padding:8px 0}
-nav button i{display:block;font-style:normal;font-size:22px;width:46px;height:40px;line-height:40px;margin:0 auto 4px;border-radius:14px;background:#263143}
-nav button.on i{background:linear-gradient(#4aaef5,#2496ee);transform:translateY(-10px);box-shadow:0 6px 16px #2496ee88}
-.check{background:#ffffff10;border-radius:14px;padding:10px;margin-top:8px;text-align:left}
-.bar{height:10px;border-radius:9px;background:#243244;margin:10px 0;overflow:hidden}.bar div{height:100%;background:#3aa5f3}
-#up{display:none;position:fixed;inset:0;z-index:9;background:#161d27f2;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+body{background:radial-gradient(ellipse at 50% 40%,#0b2a6b,#050a18 55%,#02040a) fixed;background-color:#02040a;color:#fff;min-height:100vh;padding:12px 12px 100px}
+.brand{text-align:center;color:#ffc93c;font-weight:800;font-size:20px;letter-spacing:6px;margin:4px 0 12px}
+.card{background:linear-gradient(160deg,#101c3c,#070b17);border:1px solid #c8921f;border-radius:20px;padding:12px;margin-bottom:10px}
+small{color:#aab6d6;font-size:12px}.g{color:#4ee59a}.c{color:#4fd8ff}.r{color:#ff7474}.y{color:#ffc93c}.mid{display:block;text-align:center;margin:8px 0}
+.head{display:flex;gap:10px;align-items:center}.head>img{width:52px;height:52px;border-radius:50%;border:2px solid #4fd8ff;object-fit:cover}.head div{min-width:0;overflow:hidden}.head b,.head small{display:block}
+.head em{margin-left:auto;font-style:normal;font-weight:800;font-size:20px;border:1px solid #c8921f;border-radius:30px;padding:4px 12px;display:flex;gap:6px;align-items:center;white-space:nowrap}.head em img{width:28px}
+.space{height:320px;position:relative;overflow:hidden}
+.core{position:absolute;left:50%;top:45%;width:130px;transform:translate(-50%,-50%);filter:drop-shadow(0 0 30px #1ea8ff)}
+.o{position:absolute;left:50%;top:45%;width:290px;height:100px;border:2px solid #1ea8ff;border-radius:50%;transform:translate(-50%,-50%) rotate(-18deg)}.o.b{width:230px;border-color:#ffc93c;transform:translate(-50%,-50%) rotate(18deg)}
+.count{position:absolute;bottom:14px;left:0;width:100%;text-align:center;font-size:28px;font-weight:800;color:#6fe0ff;font-variant-numeric:tabular-nums}
+.split{display:flex;gap:8px}.split>*{flex:1;min-width:0}.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0}
+h2{font-size:24px}h3{margin:10px 4px 6px}
+.bar{height:8px;background:#14203c;border-radius:8px;margin:4px 0 14px}.bar i{display:block;height:100%;background:#1ea8ff;border-radius:8px}
+button{border:0;color:#fff;font-weight:700;font-size:14px;cursor:pointer}button:disabled{opacity:.45}
+.gold,.violet,.ghost{display:block;width:100%;border-radius:14px;padding:13px;margin-top:8px;text-align:center}
+.gold{background:linear-gradient(#ffd75e,#e8900a);color:#231700}.gold.big{padding:18px;font-size:17px}
+.violet{background:linear-gradient(#1c63e8,#0b2f8a)}.ghost{background:none;border:1px solid #38528f;color:#9fc0ff}
+.box{border:1px solid #2b417a;background:#0a1228;border-radius:14px;padding:10px;margin-top:8px;overflow-wrap:anywhere}
+input,select{width:100%;background:#0a1228;color:#fff;border:1px solid #2b417a;border-radius:14px;padding:12px;margin-top:8px;font-size:16px}
+.days{display:flex;justify-content:space-between;margin:12px 0;text-align:center}.days b{display:flex;width:38px;height:38px;border-radius:50%;border:1px solid #38528f;align-items:center;justify-content:center}.days .d b{background:#1fae6c}
+.task{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #1d2b52}.task:last-child{border:0}
+.ic{flex:none;width:44px;height:44px;border-radius:12px;background:#163a8c;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800}
+.task .m{flex:1;min-width:0;overflow-wrap:anywhere}.task .m b{display:block}
+.task>button{flex:none;background:linear-gradient(#ffd75e,#e8900a);color:#231700;border-radius:12px;padding:9px 14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.lv{border:1px solid #2b417a;background:#0b1430;border-radius:18px;padding:9px}.lv.cur{border-color:#ffc93c;box-shadow:0 0 14px #ffc93c66}
+.lv em{font-style:normal;font-size:11px;background:#1b2b55;border-radius:20px;padding:3px 8px;white-space:nowrap}.art{background:#050a18;border-radius:12px;text-align:center;margin:6px 0;padding:6px}.art img{width:52px}.lv:not(.open) .art img{filter:grayscale(1);opacity:.45}
+.tabs{display:flex;border:1px solid #c8921f;border-radius:16px;padding:4px;margin-bottom:10px}.tabs button{flex:1;background:none;color:#aab6d6;padding:10px;border-radius:12px}.tabs .on{background:linear-gradient(#ffd75e,#e8900a);color:#231700}
+nav{position:fixed;left:6px;right:6px;bottom:8px;display:flex;background:#05080f;border:1px solid #c8921f;border-radius:20px;padding:5px;z-index:5}
+nav button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;font-size:10px;font-weight:400;color:#9fb0d0;padding:7px 0;border-radius:14px}
+nav button.on{background:linear-gradient(#0f4fd0,#06183f);color:#ffc93c;font-weight:700}
+#tour{display:none;position:fixed;inset:0;z-index:20;background:#0006;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);align-items:flex-end}
+#tour .sheet{width:100%;background:#0a1228f5;border:1px solid #c8921f;border-radius:26px 26px 0 0;padding:16px;text-align:center}
+#splash{position:fixed;inset:0;z-index:99;background:#000;display:flex;align-items:center;justify-content:center;flex-direction:column;transition:opacity .5s}
 </style>
 </head>
 <body>
-<div id="splash" style="position:fixed;inset:0;z-index:99;background:#000;display:flex;align-items:center;justify-content:center;flex-direction:column;transition:opacity .5s">
-<img src="welcome.jpg?v=1" alt="Welcome to MRH Mining" style="width:100%;max-height:85vh;object-fit:contain"><div style="color:#ffc93c;font-weight:700;margin-top:12px">Loading...</div></div>
-<script>setTimeout(function(){var s=document.getElementById('splash');s.style.opacity=0;setTimeout(function(){s.remove()},500)},3000)</script>
-<header><span>⚡ MRH</span><span id="name">Guest</span></header>
-
-<section id="home" class="on">
-  <div class="card"><small id="status">Balance</small><div class="big"><span id="bal">0.00</span> MRH</div></div>
-  <div class="badge"><small style="color:#fff">LEVEL</small><b id="level">1</b></div>
-  <div id="ring"><button id="mine">Start mining</button></div>
-  <div class="card"><div class="row"><span>⏱️ Mining speed</span><b><span id="speed">1.00</span> MRH/h</b></div>
-  <div class="row"><span>📈 Daily output</span><b style="color:#3ddc68"><span id="out">24.0</span> MRH</b></div></div>
-  <div class="card"><small>This session</small><div><span id="earned">0.00</span> / <span id="max">24.00</span> MRH</div></div>
-</section>
-
-<section id="levels">
-  <div class="card">500 levels. Your MRH balance sets your level.</div>
-  <div id="list"></div>
-  <button class="btn" id="all">View all 500 levels</button>
-</section>
-
-<section id="tasks">
-  <div class="card">Daily check-in: +5 MRH<br><button class="btn" id="daily">Claim</button></div>
-</section>
-
-<section id="friends">
-  <div class="card">Invite friends<br><small>Get 20 MRH when a new friend claims their first mining.</small>
-  <div class="big" id="count">0</div><small>friends joined</small>
-  <div class="check" id="link" style="word-break:break-all;user-select:all">Open from the bot to see your link</div>
-  <button class="btn" id="invite">Share my link</button></div>
-</section>
-
-<section id="rank">
-  <div class="card">Leaderboard<br><small>Real miners appear when we build the server.</small></div>
-</section>
-
-<section id="profile">
-  <div class="card"><div id="pname">Guest</div></div>
-  <div class="card">TON Wallet<div id="ton" style="display:flex;justify-content:center;margin-top:10px"></div><small>Connect your wallet to request a withdrawal.</small></div>
-  <div class="card"><b>💸 Withdraw MRH</b><div class="big" id="wbal"></div><small>Minimum: 500 MRH · Fee: 70 MRH</small>
-  <div class="check" id="get"></div>
-  <button class="btn" id="wd" disabled>Withdrawals not open yet</button></div>
-  <div class="card"><b>🎫 MRH Pass</b><div class="check" id="c1"></div><div class="check" id="c2"></div><button class="btn" id="pass">Get free pass</button></div>
-</section>
-
-<div id="up"><div style="font-size:48px">🚀</div><div class="badge"><small style="color:#fff">LEVEL</small><b id="upl"></b></div>
-<h1>Level up!</h1><p>Your miner is faster now.</p><div class="card" style="width:100%;margin-top:16px">Daily mining <b id="upd"></b></div>
-<button class="btn" onclick="this.parentNode.style.display='none'">⚡ Continue mining</button></div>
-
-<nav>
-  <button data-p="home" class="on"><i>⛏️</i>Mine</button>
-  <button data-p="levels"><i>🚀</i>Level</button>
-  <button data-p="tasks"><i>📋</i>Tasks</button>
-  <button data-p="friends"><i>👥</i>Friends</button>
-  <button data-p="rank"><i>🏆</i>Rank</button>
-  <button data-p="profile"><i>👛</i>Wallet</button>
-</nav>
-
+<div id="splash"><img src="welcome.jpg?v=1" alt="Welcome to MRH Mining" style="width:100%;max-height:85vh;object-fit:contain"><div style="color:#ffc93c;font-weight:700;margin-top:12px">Loading...</div></div>
+<script>setTimeout(function(){var s=document.getElementById('splash');s.style.opacity=0;setTimeout(function(){s.remove();window.mrhReady=true},500)},3000)</script>
+<div class="brand">✦ MRH ✦</div>
+<div id="head"></div>
+<main id="page"></main>
+<nav id="nav"></nav>
+<div id="tour"></div>
 <script src="https://unpkg.com/@tonconnect/ui@latest/dist/tonconnect-ui.min.js"></script>
-<script>
-const $ = id => document.getElementById(id);
-const DAY = 24 * 60 * 60 * 1000, REWARD = 24;
-const UID = String((window.Telegram && Telegram.WebApp.initDataUnsafe.user || {}).id || '');
-const KEY = 'mrh' + UID;
-try {
-  if (UID && localStorage.getItem('mrh_uid') !== UID) {
-    Object.keys(localStorage).filter(k => k.startsWith('ton-connect')).forEach(k => localStorage.removeItem(k));
-    localStorage.setItem('mrh_uid', UID);
-  }
-} catch (e) {}
-let data = {bal: 0, start: 0, daily: '', level: 1};
-try { data = {...data, ...JSON.parse(localStorage.getItem(KEY) || '{}')}; } catch (e) {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} };
-
-const tg = window.Telegram && Telegram.WebApp;
-if (tg) {
-  tg.ready(); tg.expand();
-  const u = tg.initDataUnsafe && tg.initDataUnsafe.user;
-  if (u) $('name').textContent = $('pname').textContent = u.first_name;
-}
-
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
-  document.querySelectorAll('nav button, section').forEach(x => x.classList.remove('on'));
-  b.classList.add('on'); $(b.dataset.p).classList.add('on');
-});
-
-// 500 levels from the MRH schedule
-const need = L => L <= 100 ? (L - 1) * 12500 / 99 : L <= 200 ? 12500 + (L - 100) * 187.5 : 31250 + (L - 200) * 312.5;
-const level = () => { let L = 1; while (L < 500 && data.bal >= need(L + 1) - 0.01) L++; return L; };
-const daily = L => Math.max(24, need(L) * 0.12);
-const reward = () => daily(level());
-const rank = L => 'Miner ' + ['I', 'II', 'III', 'IV', 'V'][Math.ceil(L / 100) - 1];
-let showAll = false, lastList = '';
-const fmt = n => n.toLocaleString('en-US', {maximumFractionDigits: 2});
-
-function draw() {
-  const p = data.start ? Math.min((Date.now() - data.start) / DAY, 1) : 0;
-  $('bal').textContent = data.bal.toFixed(2);
-  $('wbal').textContent = data.bal.toFixed(2) + ' MRH';
-  $('get').textContent = data.bal >= 500 ? `You will receive ${(data.bal - 70).toFixed(2)} MRH` : `Withdraw 500, receive 430. You need ${(500 - data.bal).toFixed(2)} more.`;
-  $('earned').textContent = (p * reward()).toFixed(2);
-  $('level').textContent = level();
-  const L = level(), next = Math.min(L + 1, 500);
-  const pct = L === 500 ? 100 : Math.max(0, (data.bal - need(L)) / (need(next) - need(L)) * 100);
-  let html = `<div class="badge"><small style="color:#fff">LEVEL</small><b>${L}</b></div>
-    <div class="card"><b>${rank(L)}</b><div class="bar"><div style="width:${pct}%"></div></div>
-    <small>${L === 500 ? 'Top level reached' : `${fmt(need(next) - data.bal)} MRH more to reach level ${next}`}</small></div>`;
-  for (let i = showAll ? 1 : L; i <= (showAll ? 500 : Math.min(L + 5, 500)); i++)
-    html += `<div class="card"><div class="row"><b>${i <= L ? '✅' : '🔒'} Level ${i}</b><span style="color:#3ddc68">${fmt(daily(i))} /day</span></div><small>Hold ${fmt(need(i))} MRH · ${rank(i)}</small></div>`;
-  if (html !== lastList) $('list').innerHTML = lastList = html;
-  if (data.seen && L > data.seen) {
-    $('upl').textContent = L; $('upd').textContent = fmt(daily(L)) + ' MRH/day'; $('up').style.display = 'flex';
-  }
-  if (data.seen !== L) { data.seen = L; save(); }
-  $('max').textContent = reward().toFixed(2);
-  $('out').textContent = reward().toFixed(1);
-  $('speed').textContent = (reward() / 24).toFixed(2);
-  $('ring').style.background = `conic-gradient(#3aa5f3 ${p * 100}%, #243244 0)`;
-  const b = $('mine');
-  if (!data.start) b.textContent = 'Start mining';
-  else if (p === 1) b.textContent = 'Claim\n' + reward() + ' MRH';
-  else {
-    const s = Math.ceil((1 - p) * DAY / 1000);
-    b.textContent = 'Mining\n' + [s / 3600, s % 3600 / 60, s % 60]
-      .map(n => String(Math.floor(n)).padStart(2, '0')).join(':');
-  }
-  const done = data.daily === new Date().toDateString();
-  $('daily').disabled = done;
-  $('daily').textContent = done ? 'Claimed today' : 'Claim';
-}
-
-const online = !!(tg && tg.initData);
-async function api(action, method = 'GET') {
-  try {
-    const res = await fetch('https://230emma.pythonanywhere.com/api/' + action,
-      {method, headers: {'X-Init-Data': tg.initData}});
-    if (!res.ok) throw new Error(res.status);
-    const d = await res.json();
-    data.bal = d.bal;
-    data.start = d.start ? Date.now() - (d.now - d.start) * 1000 : 0;
-    data.daily = d.claimed ? new Date().toDateString() : '';
-    $('status').textContent = 'Balance';
-    data.id = d.id;
-    $('count').textContent = d.invites;
-    $('link').textContent = refLink();
-    if (action.startsWith('wallet')) data.saved = true;
-    save(); draw();
-  } catch (e) {
-    $('status').textContent = 'Server error: ' + e.message;
-  }
-}
-
-const refLink = () => 'https://t.me/MRHMiningBot?startapp=ref_' + data.id;
-$('invite').onclick = () => {
-  if (!online || !data.id) return;
-  tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(refLink()) + '&text=' + encodeURIComponent('Join me on MRH Mining'));
-};
-
-$('mine').onclick = () => {
-  if (online) return api('mine', 'POST');
-  if (!data.start) data.start = Date.now();
-  else if (Date.now() - data.start >= DAY) { data.bal += reward(); data.start = 0; }
-  save(); draw();
-};
-$('daily').onclick = () => {
-  if (online) return api('daily', 'POST');
-  data.bal += 5; data.daily = new Date().toDateString(); save(); draw();
-};
-
-let linked = false;
-function showPass() {
-  $('c1').textContent = (linked ? '✅' : '⬜') + ' Wallet connected';
-  $('c2').textContent = (data.pass ? (online && data.saved ? '✅ Pass active' : '✅ Pass active (demo)') : '⬜ Pass not claimed');
-  $('pass').disabled = !linked || !!data.pass;
-  $('pass').textContent = data.pass ? 'Pass active' : linked ? 'Get free pass' : 'Connect wallet first';
-}
-$('pass').onclick = () => { data.pass = true; save(); showPass(); };
-showPass();
-
-$('all').onclick = () => {
-  showAll = !showAll;
-  $('all').textContent = showAll ? 'Show fewer levels' : 'View all 500 levels';
-  draw();
-};
-draw(); setInterval(draw, 1000);
-if (online) api('me');
-
-if (window.TON_CONNECT_UI) {
-  const tc = new TON_CONNECT_UI.TonConnectUI({
-    manifestUrl: 'https://balogunemma090-png.github.io/mrh/tonconnect-manifest.json',
-    buttonRootId: 'ton',
-    actionsConfiguration: {twaReturnUrl: 'https://t.me/MRHMiningBot'}
-  });
-  tc.onStatusChange(w => { linked = !!w; showPass();
-    if (w && online) api('wallet?a=' + TON_CONNECT_UI.toUserFriendlyAddress(w.account.address), 'POST').then(() => { showPass(); if (window.mrhRefresh) window.mrhRefresh(); });
-  });
-}
-</script>
-<script src="extra.js?v=2"></script>
-<script src="shift.js?v=3"></script>
-<script src="w.js?v=6"></script>
-<script src="theme.js?v=3"></script>
+<script src="app.js?v=30"></script>
 </body>
 </html>

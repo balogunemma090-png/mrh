@@ -1,0 +1,463 @@
+(() => {
+const tg = window.Telegram && Telegram.WebApp;
+const user = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || {};
+const online = !!(tg && tg.initData);
+const SERVER = 'https://230emma.pythonanywhere.com';
+const OWNER = 'https://t.me/Emmy123545';
+const DAY = 86400000, MIN = 500, FEE = 70, USD = 0.0008;
+const UID = String(user.id || '');
+if (tg) { tg.ready(); tg.expand(); }
+
+const store = (k, v) => {
+  try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {}
+  return null;
+};
+try {
+  // a different Telegram account on the same phone must not reuse the old wallet session
+  if (UID && store('mrh_uid') !== UID) {
+    Object.keys(localStorage).filter(k => k.startsWith('ton-connect')).forEach(k => localStorage.removeItem(k));
+    store('mrh_uid', UID);
+  }
+} catch (e) {}
+
+const $ = id => document.getElementById(id);
+const el = (tag, cls, parent, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+};
+const button = (cls, parent, text, run) => { const b = el('button', cls, parent, text); b.onclick = run; return b; };
+const alertUser = m => tg && tg.showAlert ? tg.showAlert(m) : alert(m);
+const confirmUser = (m, run) => tg && tg.showConfirm ? tg.showConfirm(m, yes => yes && run()) : confirm(m) && run();
+const openLink = url => url.startsWith('https://t.me/') ? tg.openTelegramLink(url) : tg.openLink(url);
+
+// ---------- words ----------
+const WORDS = {
+ en: {home:'Mine',tasks:'Tasks',levels:'Level',friends:'Friends',rank:'Rank',profile:'Profile',payouts:'Payouts',
+  rate:'MINING RATE',myrank:'RANK',level:'Level',tank:'24h tank',activate:'ACTIVATE MINING',claim:'CLAIM',active:'Active',full:'Full, claim now',idle:'Not mining',
+  daily:'Daily login',dayof:'Day {n} of 7',claimday:'Claim +{n} MRH',next:'Next reward in {t}',more:'More ways to earn',
+  levelsTitle:'Levels',levelsHint:'Hold more MRH to mine faster.',current:'Current',hold:'Hold',all:'All 500 levels',fewer:'Show fewer',
+  settings:'Settings',language:'Language',replay:'Replay the tour',play:'Play',tourTitle:'MRH tutorial',skip:'Skip',nextBtn:'Next',done:'Done',
+  t1h:'Start mining',t1:'Press the gold button. Come back and claim your MRH.',t2h:'Tasks',t2:'Log in every day and finish tasks for more MRH.',
+  t3h:'Levels and friends',t3:'Hold more MRH to move up. Share your link with friends.',t4h:'Profile',t4:'Connect your TON wallet. Activate your pass after 7 days.'},
+ pcm: {home:'Mine',tasks:'Tasks',levels:'Level',friends:'Friends',rank:'Rank',profile:'Profile',payouts:'Payouts',
+  rate:'MINING RATE',myrank:'RANK',level:'Level',tank:'24h tank',activate:'START MINING',claim:'CLAIM',active:'E dey mine',full:'E don full, claim am',idle:'E never start',
+  daily:'Daily login',dayof:'Day {n} of 7',claimday:'Claim +{n} MRH',next:'Next reward remain {t}',more:'More ways to earn',
+  levelsTitle:'Levels',levelsHint:'Hold more MRH make you mine fast.',current:'Your own',hold:'Hold',all:'All 500 levels',fewer:'Show small',
+  settings:'Settings',language:'Language',replay:'Show me round again',play:'Start',tourTitle:'MRH tutorial',skip:'Skip',nextBtn:'Next',done:'I don see am',
+  t1h:'Start mining',t1:'Press the gold button. Come back make you claim your MRH.',t2h:'Tasks',t2:'Login every day and do tasks for more MRH.',
+  t3h:'Levels and friends',t3:'Hold more MRH make you climb. Share your link give friends.',t4h:'Profile',t4:'Connect your TON wallet. Activate pass after 7 days.'},
+ fr: {home:'Miner',tasks:'Tâches',levels:'Niveau',friends:'Amis',rank:'Rang',profile:'Profil',payouts:'Paiements',
+  rate:'VITESSE',myrank:'RANG',level:'Niveau',tank:'Réserve 24h',activate:'ACTIVER LE MINAGE',claim:'RÉCLAMER',active:'Actif',full:'Plein, réclamez',idle:'À l’arrêt',
+  daily:'Connexion du jour',dayof:'Jour {n} sur 7',claimday:'Réclamer +{n} MRH',next:'Prochaine récompense dans {t}',more:'Gagner plus',
+  levelsTitle:'Niveaux',levelsHint:'Gardez plus de MRH pour miner plus vite.',current:'Actuel',hold:'Garder',all:'Les 500 niveaux',fewer:'Réduire',
+  settings:'Réglages',language:'Langue',replay:'Revoir la visite',play:'Voir',tourTitle:'Visite MRH',skip:'Passer',nextBtn:'Suivant',done:'Terminé',
+  t1h:'Commencez à miner',t1:'Appuyez sur le bouton doré, puis revenez réclamer vos MRH.',t2h:'Tâches',t2:'Connectez-vous chaque jour et faites les tâches.',
+  t3h:'Niveaux et amis',t3:'Gardez plus de MRH pour monter. Partagez votre lien.',t4h:'Profil',t4:'Connectez votre portefeuille TON. Activez le pass après 7 jours.'}
+};
+let lang = store('mrh_lang') || 'en';
+if (!WORDS[lang]) lang = 'en';
+const T = (k, x) => WORDS[lang][k].replace(/\{\w\}/, x);
+
+// ---------- icons ----------
+const ICONS = {
+  home: '<path d="M14 4l6 6M17 7L5 19M13 5c-3-2-7-2-9 0 4 0 7 1 9 3M19 11c2 3 2 7 0 9 0-4-1-7-3-9"/>',
+  tasks: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 12l2 2 4-4M9 17h6"/>',
+  levels: '<path d="M4 20h16M6 20v-5M12 20v-9M18 20V5M14 8l4-4 4 4"/>',
+  friends: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6M16 5a3.5 3.5 0 010 6.5M18 14c2.5.8 3.5 3 3.5 6"/>',
+  rank: '<path d="M8 4h8v5a4 4 0 01-8 0zM8 6H4c0 3 2 4 4 4M16 6h4c0 3-2 4-4 4M12 13v4M8 20h8M10 17h4v3h-4z"/>',
+  profile: '<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M6 6l10-3v3M15 13h6"/>',
+  payouts: '<path d="M12 15V3M7 8l5-5 5 5M4 14v5a2 2 0 002 2h12a2 2 0 002-2v-5"/>'
+};
+
+// ---------- data ----------
+const S = {bal: 0, start: 0, id: user.id || 0, invites: 0,
+  me: {passed: false, days: 0, passno: 0, qualified: 0, claimed: 0, waiting: 0, crew: []},
+  w: {admin: false, days_left: 7, passed: false, address: null, mine: [], pending: [], history: [], kept: 0},
+  v: {days: 0, today: false, wait: 0, name: false, bio: false, story: false, ads: {block: '', seen: 0, limit: 10, reward: 2}, passed: []},
+  tasks: [], top: [], users: [], banned: []};
+let page = 'home', showAll = false, amount = '', linked = false, tc = null, rankTab = 'top', stamp = 0;
+const opened = {};
+
+async function call(path, args, post) {
+  const res = await fetch(SERVER + path + (args ? '?' + new URLSearchParams(args) : ''),
+    {method: post ? 'POST' : 'GET', headers: {'X-Init-Data': tg.initData}});
+  if (res.status === 403) throw new Error('Your account is suspended');
+  if (!res.ok) throw new Error('Server error ' + res.status);
+  return res.json();
+}
+let complained = false;
+const fail = e => { if (!complained) { complained = true; alertUser(e.message); setTimeout(() => complained = false, 4000); } };
+function balance(d) {
+  S.bal = d.bal; S.id = d.id; S.invites = d.invites;
+  S.start = d.start ? Date.now() - (d.now - d.start) * 1000 : 0;
+}
+
+async function refresh() {
+  if (!online) return render();
+  try {
+    balance(await call('/api/me'));
+    const [me, w, v, x] = await Promise.all([call('/p/me'), call('/w/list'), call('/v/state'), call('/x/tasks')]);
+    Object.assign(S, {me, w, v, tasks: x.tasks});
+    stamp = Date.now();
+  } catch (e) { fail(e); }
+  render();
+}
+// every action: send it, show any message, then reload what changed
+async function act(path, args) {
+  try {
+    const d = await call(path, args, true);
+    if (d.error) alertUser(d.error);
+  } catch (e) { fail(e); }
+  await refresh();
+  if (page === 'rank' || page === 'payouts') load(page);
+}
+async function load(p) {
+  if (!online) return;
+  try {
+    if (p === 'rank') {
+      S.top = (await call('/x/board')).top;
+      if (S.w.admin) { S.users = (await call('/x/admin')).users; S.banned = (await call('/a/list')).banned; }
+    }
+    if (p === 'payouts') S.w = await call('/w/list');
+  } catch (e) { fail(e); }
+  if (page === p) render();
+}
+
+// ---------- levels ----------
+const need = L => L <= 100 ? (L - 1) * 12500 / 99 : L <= 200 ? 12500 + (L - 100) * 187.5 : 31250 + (L - 200) * 312.5;
+const levelOf = bal => { let L = 1; while (L < 500 && bal >= need(L + 1) - 0.01) L++; return L; };
+const daily = L => Math.max(24, need(L) * 0.12);
+const title = L => 'Miner ' + ['I', 'II', 'III', 'IV', 'V'][Math.ceil(L / 100) - 1];
+const fmt = n => n.toLocaleString('en-US', {maximumFractionDigits: 2});
+const clock = s => [s / 3600, s % 3600 / 60, s % 60].map(n => String(Math.floor(n)).padStart(2, '0')).join(':');
+const refLink = () => 'https://t.me/MRHMiningBot?startapp=ref_' + S.id;
+const invite = () => openLink('https://t.me/share/url?url=' + encodeURIComponent(refLink()) + '&text=' + encodeURIComponent('Join me on MRH Mining'));
+
+// ---------- pages ----------
+function header() {
+  const h = $('head');
+  h.textContent = '';
+  const card = el('div', 'card head', h);
+  const img = el('img', '', card);
+  img.onerror = () => { img.onerror = null; img.src = 'logo.png'; };
+  img.src = user.photo_url || 'logo.png';
+  const who = el('div', '', card);
+  el('b', '', who, (user.first_name || 'Guest') + (S.me.passed ? ' ✦' : ''));
+  if (user.username) el('small', '', who, '@' + user.username);
+  const em = el('em', '', card);
+  el('img', '', em).src = 'logo.png';
+  el('span', '', em, fmt(Math.floor(S.bal * 100) / 100));
+}
+
+let live = null;
+const PAGES = {
+home(p) {
+  const space = el('div', 'card space', p);
+  el('div', 'o', space); el('div', 'o b', space);
+  el('img', 'core', space).src = 'logo.png';
+  live = {count: el('div', 'count', space)};
+  const L = levelOf(S.bal);
+  const two = el('div', 'card split', p);
+  const a = el('div', '', two);
+  el('small', '', a, T('rate'));
+  el('h2', '', a, fmt(daily(L)) + ' /day');
+  live.state = el('small', 'g', a);
+  const b = el('div', '', two);
+  el('small', '', b, T('myrank'));
+  el('h2', '', b, T('level') + ' ' + L);
+  el('small', 'c', b, title(L));
+  live.tank = el('small', '', p);
+  live.fill = el('i', '', el('div', 'bar', p));
+  live.button = button('gold big', p, '', () => act('/api/mine'));
+  tick();
+},
+tasks(p) {
+  const v = S.v;
+  const card = el('div', 'card', p);
+  const top = el('div', 'row', card);
+  el('b', '', top, T('daily'));
+  const today = v.today ? Math.max(v.days, 1) : v.days + 1;
+  el('small', '', top, T('dayof', today));
+  const days = el('div', 'days', card);
+  for (let n = 1; n <= 7; n++) {
+    const d = el('div', n <= v.days ? 'd' : '', days);
+    el('b', '', d, n <= v.days ? '✓' : n);
+    el('small', '', d, '+' + (n + 4));
+  }
+  if (v.today) {
+    const left = Math.max(0, v.wait - (Date.now() - stamp) / 1000);
+    el('div', 'ghost', card, T('next', `${Math.floor(left / 3600)}h ${Math.floor(left % 3600 / 60)}m`));
+  } else button('gold', card, T('claimday', today + 4), () => act('/v/daily'));
+
+  el('h3', '', p, T('more'));
+  const list = el('div', 'card', p);
+  const task = (icon, name, reward, note, label, run, done) => {
+    const row = el('div', 'task', list);
+    el('div', 'ic', row, icon);
+    const m = el('div', 'm', row);
+    el('b', '', m, name);
+    el('small', 'y', m, '+' + reward + ' MRH ');
+    el('small', '', m, note);
+    button('', row, done ? '✓' : label, run).disabled = !!done;
+  };
+  S.tasks.forEach(t => task(t.link.startsWith('https://t.me/') ? '✈️' : '🧩', t.title, t.reward, '',
+    opened[t.id] ? 'Claim' : t.link.startsWith('https://t.me/') ? 'Join' : 'Go', () => {
+      if (!opened[t.id]) { opened[t.id] = true; render(); return openLink(t.link); }
+      act('/x/claim', {id: t.id});
+    }, t.done));
+  if (v.ads.block && window.Adsgram) task('▶', 'Watch video ads', v.ads.reward, `${v.ads.seen}/${v.ads.limit} today`, 'Watch', watch, v.ads.seen >= v.ads.limit);
+  task('@', 'Add bot to your name', 20, '@MRHMiningBot', 'Claim', () => act('/v/name'), v.name);
+  task('🪪', 'Invite link in your bio', 20, 'one time', 'Check', () => act('/v/bio'), v.bio);
+  if (!v.bio) button('ghost', list, 'Copy my invite link', () => navigator.clipboard && navigator.clipboard.writeText(refLink()).then(() => alertUser('Link copied')));
+  if (tg && tg.shareToStory && tg.isVersionAtLeast('7.8')) task('📷', 'Share on your story', 5, 'every 48h', 'Share', () => {
+    tg.shareToStory(new URL('welcome.jpg', location.href).href, {text: 'Join me on MRH Mining ' + refLink()});
+    setTimeout(() => act('/v/story'), 5000);
+  }, v.story);
+  button('violet', p, '📣 Advertise with us', () => openLink(OWNER));
+  if (S.w.admin) {
+    const form = el('div', 'card', p);
+    el('b', '', form, '🛠️ Add a task (admin)');
+    const field = hint => { const i = el('input', '', form); i.placeholder = hint; return i; };
+    const a = field('Task title'), b = field('Link (https://...)'), c = field('Reward (1 to 100)');
+    button('gold', form, 'Add task', () => act('/x/add', {title: a.value, link: b.value, reward: c.value}));
+    S.tasks.forEach(t => button('ghost', form, 'Delete: ' + t.title, () => confirmUser('Delete this task?', () => act('/x/delete', {id: t.id}))));
+  }
+},
+levels(p) {
+  const L = levelOf(S.bal);
+  el('h3', '', p, T('levelsTitle'));
+  el('small', '', p, T('levelsHint'));
+  const grid = el('div', 'grid', p);
+  const from = showAll ? 1 : Math.min(L, 495);
+  for (let i = from; i <= (showAll ? 500 : from + 5); i++) {
+    const c = el('div', 'lv' + (i === L ? ' cur' : '') + (i <= L ? ' open' : ''), grid);
+    const top = el('div', 'row', c);
+    el('small', '', top, 'LVL ' + i);
+    el('em', '', top, i === L ? T('current') : i < L ? '✓' : `🔒 ${T('hold')} ${fmt(Math.ceil(need(i)))}`);
+    el('img', '', el('div', 'art', c)).src = 'logo.png';
+    el('b', '', c, title(i));
+    const bottom = el('div', 'row', c);
+    el('small', 'c', bottom, (daily(i) / 24).toFixed(2) + ' MRH/h');
+    el('small', '', bottom, fmt(Math.round(daily(i))) + '/day');
+  }
+  button('ghost', p, showAll ? T('fewer') : T('all'), () => { showAll = !showAll; render(); });
+},
+friends(p) {
+  const me = S.me;
+  const stats = el('div', 'card split', p);
+  [[me.crew.length, 'Recruits'], [me.days, 'Days'], [me.qualified, 'Verified']].forEach(([n, k]) => {
+    const d = el('div', 'mid', stats); el('h2', '', d, n); el('small', '', d, k);
+  });
+  const crew = el('div', 'card', p);
+  el('b', '', crew, '👥 Build your crew!');
+  el('div', 'box', crew, '🎁 +20 MRH for each friend with a verified pass');
+  el('div', 'box', crew, refLink());
+  const two = el('div', 'split', crew);
+  button('gold', two, 'Invite friends', invite);
+  button('violet', two, 'Copy link', () => navigator.clipboard && navigator.clipboard.writeText(refLink()).then(() => alertUser('Link copied')));
+  const bonus = el('div', 'card mid', p);
+  el('b', '', bonus, '💰 Hiring bonus');
+  el('div', '', bonus, `${me.qualified} qualified · ${me.claimed} claimed`);
+  el('h2', 'y', bonus, fmt(me.waiting) + ' MRH');
+  button('gold', bonus, 'Claim', () => act('/p/claim')).disabled = !me.waiting;
+  el('h3', '', p, `👷 My Crew (${me.crew.length})`);
+  const list = el('div', 'card', p);
+  if (!me.crew.length) el('small', '', list, 'No friends yet. Share your link.');
+  me.crew.forEach(f => person(list, f.name, `Level ${f.level} · ${f.passed ? '✅ verified pass' : 'no pass'}`));
+},
+rank(p) {
+  if (S.w.admin) {
+    const tabs = el('div', 'tabs', p);
+    [['top', 'Leaderboard'], ['members', 'Members 🔒']].forEach(([k, n]) =>
+      button(rankTab === k ? 'on' : '', tabs, n, () => { rankTab = k; render(); }));
+  }
+  if (rankTab === 'top' || !S.w.admin) {
+    const list = el('div', 'card', p);
+    el('b', '', list, '🏆 Top miners');
+    S.top.forEach((u, i) => person(list, u.name, fmt(u.bal) + ' MRH', i + 1));
+    return;
+  }
+  el('small', 'mid', p, `${S.users.length} members · only you see this`);
+  S.users.forEach(u => {
+    const card = el('div', 'card', p);
+    const off = S.banned.includes(u.id);
+    person(card, u.name, `Level ${levelOf(u.bal)} · ${fmt(u.bal)} MRH · ${u.invites} invites · ${off ? '⛔ suspended' : S.v.passed.includes(u.id) ? 'pass active' : 'no pass'}`);
+    el('div', 'box', card, u.wallet || 'No wallet');
+    if (u.id === user.id) return;
+    const two = el('div', 'split', card);
+    button('violet', two, off ? 'Restore' : 'Suspend', () => confirmUser(`${off ? 'Restore' : 'Suspend'} ${u.name}?`, () => act('/a/' + (off ? 'restore' : 'suspend'), {id: u.id})));
+    button('ghost', two, 'Delete', () => confirmUser(`Delete ${u.name}? Their MRH and history are erased. This cannot be undone.`, () => act('/a/delete', {id: u.id})));
+  });
+},
+profile(p) {
+  const w = S.w, has = linked || !!w.address;
+  const card = el('div', 'card', p);
+  const top = el('div', 'row', card);
+  el('b', '', top, '👛 TON wallet');
+  el('small', has ? 'g' : 'r', top, linked ? 'Connected' : w.address ? 'Saved' : 'Not connected');
+  if (w.address) el('small', '', card, w.address.slice(0, 6) + '...' + w.address.slice(-6));
+  const two = el('div', 'box split', card);
+  const a = el('div', '', two); el('small', '', a, 'Mined balance'); el('h2', '', a, fmt(Math.floor(S.bal * 100) / 100));
+  const b = el('div', '', two); el('small', '', b, 'MRH Pass'); el('h2', '', b, w.passed ? '#' + S.me.passno : '—');
+  button('violet', card, linked ? 'Disconnect wallet' : w.address ? 'Change wallet' : 'Connect TON wallet',
+    () => tc ? (linked ? tc.disconnect() : tc.openModal()) : alertUser('Wallet is still loading'));
+  if (w.address && !linked) button('ghost', card, 'Remove saved wallet', () => confirmUser('Remove the saved wallet?', () => act('/a/unlink')));
+
+  const pass = el('div', 'card', p);
+  el('b', '', pass, '🎫 MRH Pass');
+  el('div', 'box', pass, has ? '✅ Wallet connected' : '⬜ Connect your wallet');
+  el('div', 'box', pass, w.days_left ? `🕒 Account 7 days old: ${w.days_left} day(s) left` : '✅ Account at least 7 days old');
+  const go = button('gold', pass, w.passed ? 'Pass active' : w.days_left ? `Available in ${w.days_left} day(s)` : has ? 'Activate pass' : 'Connect wallet first', () => {
+    go.disabled = true; go.textContent = '⏳ Checking...';
+    setTimeout(() => act('/w/pass'), 3000);
+  });
+  go.disabled = w.passed || w.days_left > 0 || !has;
+
+  const out = el('div', 'card', p);
+  el('b', '', out, 'Withdraw MRH');
+  const input = el('input', '', out);
+  input.type = 'number'; input.placeholder = 'Amount (500 or more)'; input.value = amount;
+  const max = button('ghost', out, 'Max', () => { input.value = Math.floor(S.bal); input.oninput(); });
+  const box = el('div', 'box', out);
+  const line = (k, v, cls) => { const r = el('div', 'row', box); el('span', '', r, k); return el('b', cls || '', r, v); };
+  line('Minimum', MIN); line('Fee', '-' + FEE, 'r');
+  const get = line('You receive', '', 'g');
+  input.oninput = () => { amount = input.value; const n = parseInt(amount) || 0; get.textContent = n >= MIN ? fmt(n - FEE) : '—'; };
+  input.oninput();
+  button('gold', out, !w.passed ? 'Activate your pass first' : has ? 'Request withdrawal' : 'Connect wallet first',
+    () => act('/w/request', {amount: parseInt(input.value) || 0})).disabled = !w.passed || !has;
+  w.mine.forEach(r => el('div', 'box', out, `${r.day}: ${r.amount} MRH (you get ${r.amount - FEE}) · ${r.status}`));
+
+  el('h3', '', p, '⚙️ ' + T('settings'));
+  const set = el('div', 'card', p);
+  el('small', '', set, '🌍 ' + T('language'));
+  const select = el('select', '', set);
+  [['en', 'English'], ['pcm', 'Pidgin'], ['fr', 'Français']].forEach(([v, n]) => el('option', '', select, n).value = v);
+  select.value = lang;
+  select.onchange = () => { lang = select.value; store('mrh_lang', lang); nav(); render(); };
+  button('ghost', set, '🗺️ ' + T('replay'), () => tour(1));
+},
+payouts(p) {
+  const w = S.w;
+  const mine = el('div', 'card', p);
+  el('b', '', mine, '👛 Wallet user');
+  el('h2', 'y', mine, fmt(w.kept) + ' MRH');
+  el('small', '', mine, 'MRH from paid withdrawals. It is added to your balance, so you mine more.');
+  const request = (box, r) => {
+    const item = el('div', 'box', box);
+    const top = el('div', 'row', item);
+    el('b', '', top, `${r.name} (${r.user})`);
+    el('b', 'g', top, `send $${((r.amount - FEE) * USD).toFixed(2)} in TON`);
+    el('small', '', item, `${r.amount - FEE} MRH · ${r.day}`);
+    el('div', '', item, r.wallet).style.userSelect = 'all';
+    return item;
+  };
+  const wait = el('div', 'card', p);
+  el('b', '', wait, `📤 Waiting to be paid: ${w.pending.length}`);
+  if (!w.pending.length) el('div', 'box', wait, 'Nobody has asked to withdraw yet.');
+  w.pending.forEach(r => {
+    const two = el('div', 'split', request(wait, r));
+    button('gold', two, 'Mark paid', () => confirmUser('Have you really sent it?', () => act('/w/paid', {id: r.id})));
+    button('violet', two, 'Reject', () => confirmUser('Reject and give the MRH back?', () => act('/w/reject', {id: r.id})));
+  });
+  const done = el('div', 'card', p);
+  el('b', '', done, '📜 History');
+  w.history.forEach(r => el('small', 'mid', request(done, r), r.status.toUpperCase()));
+}
+};
+
+function person(parent, name, note, mark) {
+  const row = el('div', 'task', parent);
+  el('div', 'ic', row, mark || (name || '?').charAt(0).toUpperCase());
+  const m = el('div', 'm', row);
+  el('b', '', m, name);
+  el('small', '', m, note);
+}
+
+function render() {
+  header();
+  // do not wipe a box while someone is typing in it
+  if (document.activeElement && document.activeElement.tagName === 'INPUT' && $('page').contains(document.activeElement)) return;
+  live = null;
+  $('page').textContent = '';
+  PAGES[page]($('page'));
+  if (S.w.admin !== navAdmin) nav();
+}
+
+function tick() {
+  if (!live) return;
+  const p = S.start ? Math.min((Date.now() - S.start) / DAY, 1) : 0;
+  const earned = p * daily(levelOf(S.bal));
+  live.count.textContent = '+' + earned.toFixed(6);
+  live.state.textContent = !S.start ? T('idle') : p === 1 ? T('full') : `● ${T('active')} ${clock((1 - p) * 86400)}`;
+  live.tank.textContent = `${T('tank')} · ${Math.floor(p * 100)}%`;
+  live.fill.style.width = p * 100 + '%';
+  live.button.textContent = S.start ? `⛏ ${T('claim')} ${(Math.floor(earned * 100) / 100).toFixed(2)} MRH` : '⛏ ' + T('activate');
+  live.button.disabled = !!S.start && p * DAY < 61000;
+}
+setInterval(tick, 1000);
+
+function watch() {
+  window.Adsgram.init({blockId: S.v.ads.block}).show()
+    .then(() => setTimeout(refresh, 2000))
+    .catch(() => alertUser('No reward: watch the ad to the end, or try again later'));
+}
+const ads = document.createElement('script');
+ads.src = 'https://sad.adsgram.ai/js/sad.min.js';
+ads.onload = () => page === 'tasks' && render();
+document.head.appendChild(ads);
+
+let navAdmin = false;
+function nav() {
+  navAdmin = S.w.admin;
+  const bar = $('nav');
+  bar.textContent = '';
+  ['home', 'tasks', 'levels', 'friends', 'rank', 'profile'].concat(navAdmin ? ['payouts'] : []).forEach(k => {
+    const b = button(page === k ? 'on' : '', bar, undefined, () => { page = k; nav(); render(); scrollTo(0, 0); load(k); if (k === 'tasks' || k === 'friends') refresh(); });
+    b.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
+    el('span', '', b, T(k));
+  });
+}
+
+function tour(n) {
+  const box = $('tour');
+  box.textContent = '';
+  if (n > 4) { box.style.display = 'none'; return store('mrh_tour_' + UID, '1'); }
+  box.style.display = 'flex';
+  const sheet = el('div', 'sheet', box);
+  const top = el('div', 'row', sheet);
+  el('b', '', top, T('tourTitle'));
+  button('ghost', top, '✕', () => tour(5)).style.cssText = 'width:auto;margin:0;padding:4px 10px';
+  el('small', '', sheet, n + ' / 4');
+  const card = el('div', 'card', sheet);
+  el('h2', '', card, T(`t${n}h`));
+  el('p', '', card, T('t' + n));
+  const two = el('div', 'split', sheet);
+  button('violet', two, T('skip'), () => tour(5));
+  button('gold', two, T(n < 4 ? 'nextBtn' : 'done'), () => tour(n + 1));
+}
+
+nav(); render(); refresh();
+// the tour plays once, after the welcome picture
+if (!store('mrh_tour_' + UID)) {
+  const wait = setInterval(() => { if (window.mrhReady) { clearInterval(wait); tour(1); } }, 200);
+}
+
+if (window.TON_CONNECT_UI) {
+  tc = new TON_CONNECT_UI.TonConnectUI({
+    manifestUrl: 'https://balogunemma090-png.github.io/mrh/tonconnect-manifest.json',
+    actionsConfiguration: {twaReturnUrl: 'https://t.me/MRHMiningBot'}
+  });
+  tc.onStatusChange(async w => {
+    linked = !!w;
+    if (w && online) {
+      try { await call('/api/wallet', {a: TON_CONNECT_UI.toUserFriendlyAddress(w.account.address)}, true); S.w = await call('/w/list'); }
+      catch (e) { fail(e); }
+    }
+    if (page === 'profile') render();
+  });
+}
+})();
