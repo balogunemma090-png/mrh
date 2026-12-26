@@ -156,6 +156,7 @@ function header() {
 }
 
 let live = null;
+const proofs = {};
 const PAGES = {
 home(p) {
   const space = el('div', 'card space', p);
@@ -371,7 +372,12 @@ payouts(p) {
   if (!w.pending.length) el('div', 'box', wait, 'Nobody has asked to withdraw yet.');
   w.pending.forEach(r => {
     const two = el('div', 'split', request(wait, r));
-    button('gold', two, 'Mark paid', () => confirmUser('Have you really sent it?', () => act('/w/paid', {id: r.id})));
+    const proof = el('input', '', two.parentNode);
+    proof.placeholder = 'Paste the Tonviewer link after you pay';
+    proof.value = proofs[r.id] || '';
+    proof.oninput = () => proofs[r.id] = proof.value;
+    two.parentNode.insertBefore(proof, two);
+    button('gold', two, 'Mark paid', () => confirmUser('Post this proof to the channel?', () => act('/r/paid', {id: r.id, tx: proof.value})));
     button('violet', two, 'Reject', () => confirmUser('Reject and give the MRH back?', () => act('/w/reject', {id: r.id})));
   });
   const done = el('div', 'card', p);
