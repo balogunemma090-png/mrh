@@ -66,16 +66,21 @@
     return item;
   }
 
+  let last;
+  const oldPass = showPass;
+  showPass = () => { oldPass(); if (last) show(last); };
+
   function show(d) {
+    last = d;
     if (!busy) {
-      walletRow.textContent = (d.wallet || linked ? '✅' : '⬜') + ' Wallet connected';
+      walletRow.textContent = (linked ? '✅' : '⬜') + ' Wallet connected';
       ageRow.textContent = d.days_left ? `🕒 Account 7 days old: ${d.days_left} day(s) left` : '✅ Account at least 7 days old';
       passRow.textContent = d.passed ? '✅ Pass fully active' : '⬜ Pass not active';
-      activate.textContent = d.passed ? 'Pass active' : 'Activate pass';
-      activate.disabled = d.passed || d.days_left > 0;
+      activate.textContent = d.passed ? 'Pass active' : d.days_left ? `Available in ${d.days_left} day(s)` : linked ? 'Activate pass' : 'Connect wallet first';
+      activate.disabled = d.passed || d.days_left > 0 || !linked;
     }
-    send.disabled = !d.passed;
-    send.textContent = d.passed ? 'Request withdrawal' : 'Activate your pass first';
+    send.disabled = !d.passed || !linked;
+    send.textContent = !d.passed ? 'Activate your pass first' : linked ? 'Request withdrawal' : 'Connect wallet first';
     history.textContent = '';
     d.mine.forEach(r => make('div', `${r.day}: ${r.amount} MRH (you get ${r.amount - 70}) · ${r.status}`, 'check', history));
     if (!d.admin) return;
