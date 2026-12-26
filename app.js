@@ -41,21 +41,21 @@ const WORDS = {
   levelsTitle:'Levels',levelsHint:'Hold more MRH to mine faster.',current:'Current',hold:'Hold',all:'All 500 levels',fewer:'Show fewer',
   settings:'Settings',language:'Language',replay:'Replay the tour',play:'Play',tourTitle:'MRH tutorial',skip:'Skip',nextBtn:'Next',done:'Done',
   t1h:'Start mining',t1:'Press the gold button. Come back and claim your MRH.',t2h:'Tasks',t2:'Log in every day and finish tasks for more MRH.',
-  t3h:'Levels and friends',t3:'Hold more MRH to move up. Share your link with friends.',t4h:'Profile',t4:'Connect your TON wallet. Activate your pass after 7 days.'},
+  t3h:'Levels and friends',t3:'Hold more MRH to move up. Share your link with friends.',t4h:'Profile',t4:'Connect your TON wallet. Tap the verify box after 7 days.'},
  pcm: {home:'Mine',tasks:'Tasks',levels:'Level',friends:'Friends',rank:'Rank',profile:'Profile',payouts:'Payouts',
   rate:'MINING RATE',myrank:'RANK',level:'Level',tank:'24h tank',activate:'START MINING',claim:'CLAIM',active:'E dey mine',full:'E don full, claim am',idle:'E never start',
   daily:'Daily login',dayof:'Day {n} of 7',claimday:'Claim +{n} MRH',next:'Next reward remain {t}',more:'More ways to earn',
   levelsTitle:'Levels',levelsHint:'Hold more MRH make you mine fast.',current:'Your own',hold:'Hold',all:'All 500 levels',fewer:'Show small',
   settings:'Settings',language:'Language',replay:'Show me round again',play:'Start',tourTitle:'MRH tutorial',skip:'Skip',nextBtn:'Next',done:'I don see am',
   t1h:'Start mining',t1:'Press the gold button. Come back make you claim your MRH.',t2h:'Tasks',t2:'Login every day and do tasks for more MRH.',
-  t3h:'Levels and friends',t3:'Hold more MRH make you climb. Share your link give friends.',t4h:'Profile',t4:'Connect your TON wallet. Activate pass after 7 days.'},
+  t3h:'Levels and friends',t3:'Hold more MRH make you climb. Share your link give friends.',t4h:'Profile',t4:'Connect your TON wallet. Tap the verify box after 7 days.'},
  fr: {home:'Miner',tasks:'Tâches',levels:'Niveau',friends:'Amis',rank:'Rang',profile:'Profil',payouts:'Paiements',
   rate:'VITESSE',myrank:'RANG',level:'Niveau',tank:'Réserve 24h',activate:'ACTIVER LE MINAGE',claim:'RÉCLAMER',active:'Actif',full:'Plein, réclamez',idle:'À l’arrêt',
   daily:'Connexion du jour',dayof:'Jour {n} sur 7',claimday:'Réclamer +{n} MRH',next:'Prochaine récompense dans {t}',more:'Gagner plus',
   levelsTitle:'Niveaux',levelsHint:'Gardez plus de MRH pour miner plus vite.',current:'Actuel',hold:'Garder',all:'Les 500 niveaux',fewer:'Réduire',
   settings:'Réglages',language:'Langue',replay:'Revoir la visite',play:'Voir',tourTitle:'Visite MRH',skip:'Passer',nextBtn:'Suivant',done:'Terminé',
   t1h:'Commencez à miner',t1:'Appuyez sur le bouton doré, puis revenez réclamer vos MRH.',t2h:'Tâches',t2:'Connectez-vous chaque jour et faites les tâches.',
-  t3h:'Niveaux et amis',t3:'Gardez plus de MRH pour monter. Partagez votre lien.',t4h:'Profil',t4:'Connectez votre portefeuille TON. Activez le pass après 7 jours.'}
+  t3h:'Niveaux et amis',t3:'Gardez plus de MRH pour monter. Partagez votre lien.',t4h:'Profil',t4:'Connectez votre portefeuille TON. Vérifiez votre compte après 7 jours.'}
 };
 let lang = store('mrh_lang') || 'en';
 if (!WORDS[lang]) lang = 'en';
@@ -253,7 +253,7 @@ friends(p) {
   });
   const crew = el('div', 'card', p);
   el('b', '', crew, '👥 Build your crew!');
-  el('div', 'box', crew, '🎁 +20 MRH for each friend with a verified pass');
+  el('div', 'box', crew, '🎁 +20 MRH for each verified friend');
   el('div', 'box', crew, refLink());
   const two = el('div', 'split', crew);
   button('gold', two, 'Invite friends', invite);
@@ -266,7 +266,7 @@ friends(p) {
   el('h3', '', p, `👷 My Crew (${me.crew.length})`);
   const list = el('div', 'card', p);
   if (!me.crew.length) el('small', '', list, 'No friends yet. Share your link.');
-  me.crew.forEach(f => person(list, f.name, `Level ${f.level} · ${f.passed ? '✅ verified pass' : 'no pass'}`));
+  me.crew.forEach(f => person(list, f.name, f.passed ? '✅ verified' : 'not verified', 'Lv ' + f.level));
 },
 rank(p) {
   if (S.w.admin) {
@@ -284,8 +284,11 @@ rank(p) {
   S.users.forEach(u => {
     const card = el('div', 'card', p);
     const off = S.banned.includes(u.id);
-    person(card, u.name, `Level ${levelOf(u.bal)} · ${fmt(u.bal)} MRH · ${u.invites} invites · ${off ? '⛔ suspended' : S.v.passed.includes(u.id) ? 'pass active' : 'no pass'}`);
+    person(card, u.name, `Level ${levelOf(u.bal)} · ${fmt(u.bal)} MRH · ${u.invites} invites · ${off ? '⛔ suspended' : S.v.passed.includes(u.id) ? 'verified' : 'not verified'}`);
     el('div', 'box', card, u.wallet || 'No wallet');
+    const uid = el('div', 'box', card, `🆔 ${u.id}  (tap to copy)`);
+    uid.style.userSelect = 'all';
+    uid.onclick = () => navigator.clipboard && navigator.clipboard.writeText(String(u.id)).then(() => alertUser('ID copied: ' + u.id)).catch(() => alertUser('ID: ' + u.id));
     if (u.id === user.id) return;
     const two = el('div', 'split', card);
     button('violet', two, off ? 'Restore' : 'Suspend', () => confirmUser(`${off ? 'Restore' : 'Suspend'} ${u.name}?`, () => act('/a/' + (off ? 'restore' : 'suspend'), {id: u.id})));
@@ -301,19 +304,19 @@ profile(p) {
   if (w.address) el('small', '', card, w.address.slice(0, 6) + '...' + w.address.slice(-6));
   const two = el('div', 'box split', card);
   const a = el('div', '', two); el('small', '', a, 'Mined balance'); el('h2', '', a, fmt(Math.floor(S.bal * 100) / 100));
-  const b = el('div', '', two); el('small', '', b, 'MRH Pass'); el('h2', '', b, w.passed ? '#' + S.me.passno : '—');
   button('violet', card, linked ? 'Disconnect wallet' : w.address ? 'Change wallet' : 'Connect TON wallet',
     () => tc ? (linked ? tc.disconnect() : tc.openModal()) : alertUser('Wallet is still loading'));
   if (w.address && !linked) button('ghost', card, 'Remove saved wallet', () => confirmUser('Remove the saved wallet?', () => act('/a/unlink')));
 
   const pass = el('div', 'card', p);
-  el('b', '', pass, '🎫 MRH Pass');
+  el('b', '', pass, '✔ Verification');
   el('div', 'box', pass, has ? '✅ Wallet connected' : '⬜ Connect your wallet');
   el('div', 'box', pass, w.days_left ? `🕒 Account 7 days old: ${w.days_left} day(s) left` : '✅ Account at least 7 days old');
-  const go = button('gold', pass, w.passed ? 'Pass active' : w.days_left ? `Available in ${w.days_left} day(s)` : has ? 'Activate pass' : 'Connect wallet first', () => {
-    go.disabled = true; go.textContent = '⏳ Checking...';
+  const go = button('box', pass, w.passed ? '✅ Verified' : w.days_left ? `🔒 Verify box opens in ${w.days_left} day(s)` : has ? '⬜ Tap here to verify' : '⬜ Connect your wallet to verify', () => {
+    go.disabled = true; go.textContent = '⏳ Verifying...';
     setTimeout(() => act('/w/pass'), 3000);
   });
+  go.style.cssText = 'width:100%;padding:16px;text-align:left;border-color:#c8921f';
   go.disabled = w.passed || w.days_left > 0 || !has;
 
   const out = el('div', 'card', p);
@@ -327,7 +330,7 @@ profile(p) {
   const get = line('You receive', '', 'g');
   input.oninput = () => { amount = input.value; const n = parseInt(amount) || 0; get.textContent = n >= MIN ? fmt(n - FEE) : '—'; };
   input.oninput();
-  button('gold', out, !w.passed ? 'Activate your pass first' : has ? 'Request withdrawal' : 'Connect wallet first',
+  button('gold', out, !w.passed ? 'Verify your account first' : has ? 'Request withdrawal' : 'Connect wallet first',
     () => act('/w/request', {amount: parseInt(input.value) || 0})).disabled = !w.passed || !has;
   w.mine.forEach(r => el('div', 'box', out, `${r.day}: ${r.amount} MRH (you get ${r.amount - FEE}) · ${r.status}`));
 
