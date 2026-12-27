@@ -99,7 +99,8 @@ let loaded = false;
 async function refresh() {
   if (!online) return render();
   try {
-    const [mine, me, w, v, x] = await Promise.all([call('/api/me'), call('/p/me'), call('/w/list'), call('/v/state'), call('/x/tasks')]);
+    const mine = await call('/api/me');
+    const [me, w, v, x] = await Promise.all([call('/p/me'), call('/w/list'), call('/v/state'), call('/x/tasks')]);
     balance(mine);
     loaded = true;
     Object.assign(S, {me, w, v, tasks: x.tasks});
@@ -590,6 +591,66 @@ refresh = async () => {
   if (!online) return;
   try { S.r = (await call('/t/list')).tasks; S.rAt = Date.now(); render(); } catch (e) {}
 };
+
+// ---------- level popup ----------
+const money = m => '$' + (m * USD).toFixed(m * USD < 1 ? 4 : 2);
+const goPage = k => { page = k; nav(); render(); scrollTo(0, 0); load(k); refresh(); };
+function levelPopup(L) {
+  const old = $('lvpop');
+  if (old) old.remove();
+  const open = L <= levelOf(S.bal), left = Math.max(0, need(L) - S.bal);
+  const back = el('div', '', document.body);
+  back.id = 'lvpop';
+  const shut = () => back.remove();
+  back.onclick = e => { if (e.target === back) shut(); };
+  const box = el('div', 'pop', back);
+  button('x', box, '✕', shut);
+  const art = el('div', 'halo', box);
+  el('img', '', art).src = 'logo.png';
+  el('div', 'num', box, 'LEVEL ' + L);
+  el('small', '', box, title(L)).style.display = 'block';
+  const tag = el('div', 'tag' + (open ? ' done' : ''), box);
+  el('b', '', tag, open ? '✓ Unlocked' : money(left));
+  el('small', '', tag, open ? 'You have this level' : 'more to level up');
+  const line = (icon, name, note, value, extra) => {
+    const r = el('div', 'line', box);
+    el('div', 'ic', r, icon);
+    const m = el('div', 'm', r);
+    el('b', '', m, name);
+    el('small', '', m, note);
+    const v = el('div', 'v', r);
+    el('b', '', v, value);
+    if (extra) el('small', '', v, extra);
+  };
+  line('⚡', 'Mining speed', 'MRH per day', fmt(Math.round(daily(L))), '≈ ' + money(daily(L)));
+  line('🪙', 'Required holding', 'To unlock this level', fmt(Math.ceil(need(L))) + ' MRH', '≈ ' + money(need(L)));
+  line('👛', 'Your MRH', 'Balance in the app', fmt(S.bal) + ' MRH', '≈ ' + money(S.bal));
+  if (!open) line('🔒', 'Need more', 'To reach this level', fmt(Math.ceil(left * 100) / 100) + ' MRH', '≈ ' + money(left));
+  const foot = el('div', 'split', box);
+  button('ghost', foot, 'Close', shut);
+  if (!open) button('gold', foot, 'Earn more MRH ›', () => { shut(); goPage('tasks'); });
+}
+const levelsPage = PAGES.levels;
+PAGES.levels = p => {
+  levelsPage(p);
+  p.querySelectorAll('.grid .lv').forEach(c => {
+    const L = +c.querySelector('small').textContent.replace(/\D/g, '');
+    c.style.cursor = 'pointer';
+    c.onclick = () => levelPopup(L);
+  });
+};
+el('style', '', document.head, `
+#lvpop{position:fixed;inset:0;z-index:15;background:#000c;display:flex;padding:14px;overflow:auto}
+#lvpop .pop{position:relative;margin:auto;width:100%;max-width:400px;text-align:center;border:1px solid #c8921f;border-radius:24px;padding:14px;background:radial-gradient(circle at 50% 8%,#17459e,#0a1330 40%,#050811)}
+#lvpop .x{position:absolute;right:10px;top:10px;width:36px;height:36px;border-radius:50%;background:#0a1228;border:1px solid #c8921f;color:#ffc93c}
+#lvpop .halo{width:130px;height:130px;margin:4px auto 8px;border-radius:50%;border:3px solid #ffc93c;box-shadow:0 0 35px #1ea8ff,inset 0 0 25px #1ea8ff;display:flex;align-items:center;justify-content:center}
+#lvpop .halo img{width:100px}
+#lvpop .num{font-size:30px;font-weight:900;color:#ffc93c;letter-spacing:3px}
+#lvpop .tag{display:inline-block;min-width:190px;margin:8px 0 4px;padding:8px 18px;border-radius:16px;border:2px solid #ffc93c;background:#0b1430}
+#lvpop .tag b{display:block;font-size:28px;color:#ffc93c}#lvpop .tag.done b{color:#4ee59a;font-size:22px}#lvpop .tag small{display:block}
+#lvpop .line{display:flex;gap:10px;align-items:center;text-align:left;margin-top:8px;padding:9px;border:1px solid #2b417a;border-radius:16px;background:#0a1228}
+#lvpop .line .m{flex:1;min-width:0}#lvpop .line .m *,#lvpop .line .v *{display:block}#lvpop .line .v{text-align:right;color:#ffc93c}
+`);
 
 nav(); render(); refresh();
 // the tour plays once, after the welcome picture
