@@ -537,6 +537,60 @@ PAGES.home = p => { homePage(p); holderCard(p); };
 const refreshAll = refresh;
 refresh = async () => { await refreshAll(); await loadHolder(); };
 
+// ---------- repeating tasks ----------
+const draft = {title: '', link: '', reward: '', hours: ''};
+function repeatCard(p) {
+  const list = S.r || [];
+  if (list.length) {
+    const card = el('div', 'card', p);
+    el('b', '', card, '🔁 Claim again and again');
+    list.forEach(t => {
+      const row = el('div', 'task', card);
+      el('div', 'ic', row, t.link.startsWith('https://t.me/') ? '✈️' : '🧩');
+      const m = el('div', 'm', row);
+      el('b', '', m, t.title);
+      el('small', 'y', m, '+' + t.reward + ' MRH ');
+      el('small', '', m, 'every ' + t.hours + 'h');
+      const left = Math.max(0, t.wait - (Date.now() - S.rAt) / 1000);
+      const key = 'r' + t.id;
+      const label = left ? Math.floor(left / 3600) + 'h ' + Math.ceil(left % 3600 / 60) + 'm' : opened[key] ? 'Claim' : 'Go';
+      button('', row, label, async () => {
+        if (!opened[key]) { opened[key] = true; render(); return openLink(t.link); }
+        opened[key] = false;
+        await act('/t/claim', {id: t.id});
+      }).disabled = !!left;
+    });
+    p.insertBefore(card, p.querySelector('button.violet'));
+  }
+  if (!S.w.admin) return;
+  const form = el('div', 'card', p);
+  el('b', '', form, '🔁 Add a repeating task (admin)');
+  [['title', 'Task title'], ['link', 'Link (https://...)'], ['reward', 'Reward (1 to 100)'], ['hours', 'Claim again every how many hours? (1 to 720)']].forEach(([k, hint]) => {
+    const i = el('input', '', form);
+    i.placeholder = hint;
+    i.value = draft[k];
+    i.oninput = () => draft[k] = i.value;
+  });
+  button('gold', form, 'Add repeating task', async () => {
+    try {
+      const d = await call('/t/add', draft, true);
+      if (d.error) return alertUser(d.error);
+      Object.keys(draft).forEach(k => draft[k] = '');
+      if (document.activeElement) document.activeElement.blur();
+      await refresh();
+    } catch (e) { fail(e); }
+  });
+  list.forEach(t => button('ghost', form, 'Delete: ' + t.title, () => confirmUser('Delete this task?', () => act('/t/delete', {id: t.id}))));
+}
+const tasksPage = PAGES.tasks;
+PAGES.tasks = p => { tasksPage(p); repeatCard(p); };
+const refreshBefore = refresh;
+refresh = async () => {
+  await refreshBefore();
+  if (!online) return;
+  try { S.r = (await call('/t/list')).tasks; S.rAt = Date.now(); render(); } catch (e) {}
+};
+
 nav(); render(); refresh();
 // the tour plays once, after the welcome picture
 if (!store('mrh_tour_' + UID)) {
