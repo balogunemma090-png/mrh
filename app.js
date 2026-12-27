@@ -104,6 +104,7 @@ async function refresh() {
     loaded = true;
     Object.assign(S, {me, w, v, tasks: x.tasks});
     stamp = Date.now();
+    if (w.admin) call('/s/stats').then(d => { S.stats = d; render(); }).catch(() => {});
   } catch (e) { fail(e); }
   window.mrhLoaded = true;
   render();
@@ -161,6 +162,11 @@ let posts = {sent: [], proof: []};
 const STATUS = {pending: '⏳ Queued', paid: '✅ Successful', rejected: '❌ Rejected'};
 const PAGES = {
 home(p) {
+  if (S.w.admin && S.stats) {
+    const users = el('div', 'card', p);
+    el('b', '', users, `👥 ${S.stats.total} miners · 🟢 ${S.stats.month} active this month`);
+    el('small', '', users, `${S.stats.today} active in the last 24 hours · only you see this 🔒`);
+  }
   const space = el('div', 'card space', p);
   el('div', 'o', space); el('div', 'o b', space);
   el('img', 'core', space).src = 'logo.png';
