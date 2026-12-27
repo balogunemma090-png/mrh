@@ -81,8 +81,18 @@ const S = {bal: 0, start: 0, id: user.id || 0, invites: 0,
 let page = 'home', showAll = false, amount = '', linked = false, tc = null, rankTab = 'top', stamp = 0;
 const opened = {};
 
+// weak internet: reading is tried 3 times; actions are sent only once
+async function fetchRetry(url, options) {
+  for (let i = 1; ; i++) {
+    try { return await fetch(url, options); }
+    catch (e) {
+      if (options.method !== 'GET' || i === 3) throw new Error('Check your internet connection and try again');
+      await new Promise(next => setTimeout(next, 1500 * i));
+    }
+  }
+}
 async function call(path, args, post) {
-  const res = await fetch(SERVER + path + (args ? '?' + new URLSearchParams(args) : ''),
+  const res = await fetchRetry(SERVER + path + (args ? '?' + new URLSearchParams(args) : ''),
     {method: post ? 'POST' : 'GET', headers: {'X-Init-Data': tg.initData}});
   if (res.status === 403) throw new Error('Your account is suspended');
   if (!res.ok) throw new Error('Server error ' + res.status);
@@ -650,6 +660,137 @@ el('style', '', document.head, `
 #lvpop .tag b{display:block;font-size:28px;color:#ffc93c}#lvpop .tag.done b{color:#4ee59a;font-size:22px}#lvpop .tag small{display:block}
 #lvpop .line{display:flex;gap:10px;align-items:center;text-align:left;margin-top:8px;padding:9px;border:1px solid #2b417a;border-radius:16px;background:#0a1228}
 #lvpop .line .m{flex:1;min-width:0}#lvpop .line .m *,#lvpop .line .v *{display:block}#lvpop .line .v{text-align:right;color:#ffc93c}
+`);
+
+// ---------- payout desk ----------
+let payInfo = {items: {}, week: [0, 0], total: [0, 0]}, payTab = 'wait';
+function copyText(text, btn) {
+  try { navigator.clipboard.writeText(text); btn.textContent = '✓ Copied'; } catch (e) { alertUser(text); }
+}
+function payCard(parent, r) {
+  const info = payInfo.items[r.id], waiting = r.status === 'pending';
+  const c = el('div', 'pc ' + r.status, parent);
+  const top = el('div', 'ph', c);
+  el('div', 'av', top, (r.name || '?').charAt(0).toUpperCase());
+  const who = el('div', 'who', top);
+  el('b', '', who, r.name);
+  el('small', '', who, 'ID ' + r.user);
+  const sum = el('div', 'sum', top);
+  el('b', '', sum, '$' + ((r.amount - FEE) * USD).toFixed(2));
+  el('small', '', sum, fmt(r.amount - FEE) + ' MRH');
+  const tags = el('div', 'tags', c);
+  el('span', 'st', tags, waiting ? '⏳ Waiting' : r.status === 'paid' ? '✓ Paid' : '✕ Rejected');
+  el('span', '', tags, r.day);
+  if (info) {
+    if (info.days !== null) el('span', '', tags, info.days + ' days old');
+    el('span', '', tags, info.friends + ' friends');
+    el('span', '', tags, info.paid + ' paid before');
+    if (info.same.length) el('div', 'warn', c, '⚠️ This wallet is also used by: ' + info.same.join(', '));
+  }
+  const wallet = el('div', 'wl', c);
+  el('code', '', wallet, r.wallet);
+  if (waiting) {
+    const copy = button('', wallet, 'Copy', () => copyText(r.wallet, copy));
+  }
+  return c;
+}
+function proofBox(c, id, hint) {
+  const i = el('input', '', c);
+  i.placeholder = hint;
+  i.value = proofs[id] || '';
+  i.oninput = () => proofs[id] = i.value;
+  return i;
+}
+PAGES.payouts = p => {
+  const w = S.w;
+  if (!w.pending) return void el('div', 'card', p, 'Loading...');
+  el('div', 'desk-title', p, 'Payout Desk');
+  const stats = el('div', 'stats', p);
+  const stat = (name, value, note) => {
+    const s = el('div', '', stats);
+    el('small', '', s, name);
+    el('b', '', s, value);
+    el('em', '', s, note);
+  };
+  stat('Waiting', w.pending.length, '$' + w.pending.reduce((t, r) => t + (r.amount - FEE) * USD, 0).toFixed(2) + ' to send');
+  stat('Last 7 days', '$' + payInfo.week[1].toFixed(2), payInfo.week[0] + ' payments');
+  stat('All time', '$' + payInfo.total[1].toFixed(2), payInfo.total[0] + ' payments');
+  stat('Wallet user', fmt(w.kept), 'MRH kept');
+  const save = button('ghost', p, '💾 Send me a database backup', async () => {
+    save.disabled = true;
+    try {
+      const d = await call('/q/backup', null, true);
+      alertUser(d.error || 'Backup sent to your chat with the bot.');
+    } catch (e) { fail(e); }
+    save.disabled = false;
+  });
+  const tabs = el('div', 'tabs', p);
+  tabs.style.marginTop = '10px';
+  [['wait', 'Waiting (' + w.pending.length + ')'], ['done', 'History']].forEach(([k, name]) =>
+    button(payTab === k ? 'on' : '', tabs, name, () => { payTab = k; render(); }));
+  if (payTab === 'wait') {
+    if (!w.pending.length) el('div', 'pc empty', p, '✨ All clear. Nobody is waiting to be paid.');
+    w.pending.forEach(r => {
+      const c = payCard(p, r), info = payInfo.items[r.id];
+      const proof = proofBox(c, r.id, 'Paste the Tonviewer link after you pay');
+      const two = el('div', 'split', c);
+      button('gold', two, 'Mark paid', () => confirmUser(
+        info && info.same.length ? 'Warning: another account uses this wallet. Mark as paid?' : 'Post this proof to the channel?',
+        () => act('/r/paid', {id: r.id, tx: proof.value})));
+      button('ghost', two, 'Reject', () => confirmUser('Reject and give the MRH back?', () => act('/r/reject', {id: r.id})));
+    });
+  } else {
+    if (!w.history.length) el('div', 'pc empty', p, 'No history yet.');
+    w.history.forEach(r => {
+      const c = payCard(p, r);
+      if (posts.sent.includes(r.id)) return void el('small', 'mid', c, '✓ Sent to the channel');
+      const link = r.status === 'paid' && !posts.proof.includes(r.id) ? proofBox(c, r.id, 'Paste the Tonviewer link of this payment') : null;
+      button('gold', c, '🔁 Send to channel again', () => act('/r/retry', link ? {id: r.id, tx: link.value} : {id: r.id}));
+    });
+  }
+};
+const loadBefore = load;
+load = async k => {
+  await loadBefore(k);
+  if (k !== 'payouts' || !online) return;
+  try { payInfo = await call('/q/info'); render(); } catch (e) {}
+};
+// ask once to let the bot send "paid" or "rejected" messages
+const actBefore = act;
+act = async (path, args) => {
+  if (path === '/w/request' && tg && tg.requestWriteAccess && !user.allows_write_to_pm) {
+    await new Promise(done => {
+      try { tg.requestWriteAccess(done); } catch (e) { done(); }
+      setTimeout(done, 15000);
+    });
+  }
+  return actBefore(path, args);
+};
+// weak internet: if nothing has loaded yet, try again by itself
+let reloads = 0;
+const refreshWeak = refresh;
+refresh = async () => {
+  await refreshWeak();
+  if (online && !loaded && reloads < 5) { reloads++; setTimeout(() => refresh(), 6000); }
+};
+el('style', '', document.head, `
+.desk-title{text-align:center;font-family:Georgia,serif;font-size:24px;color:#f3d27a;letter-spacing:2px;margin:2px 0 10px;border-bottom:1px solid #6b561f;padding-bottom:8px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stats div{background:linear-gradient(160deg,#141b30,#090c16);border:1px solid #6b561f;border-radius:14px;padding:10px;text-align:center}
+.stats b{display:block;font-family:Georgia,serif;font-size:22px;color:#f3d27a}.stats em{display:block;font-style:normal;font-size:11px;color:#8f9bbb}
+.pc{background:linear-gradient(165deg,#131a2e,#080b14);border:1px solid #6b561f;border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:0 6px 18px #0008}
+.pc.empty{text-align:center;color:#aab6d6}
+.ph{display:flex;gap:10px;align-items:center}
+.av{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid #f3d27a;display:flex;align-items:center;justify-content:center;font-family:Georgia,serif;font-size:19px;color:#f3d27a}
+.who{flex:1;min-width:0;overflow-wrap:anywhere}.who b,.who small,.sum b,.sum small{display:block}
+.sum{text-align:right}.sum b{font-family:Georgia,serif;font-size:24px;color:#f3d27a}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.tags span{font-size:11px;color:#c3cce6;border:1px solid #2c3654;border-radius:20px;padding:3px 9px}
+.pc.pending .st{color:#ffd45e;border-color:#ffd45e}.pc.paid .st{color:#5fe0a0;border-color:#2f8a63}.pc.rejected .st{color:#ff8a8a;border-color:#8a3a45}
+.warn{background:#3a1016;border:1px solid #c0485a;color:#ffc2c9;border-radius:12px;padding:9px;font-size:12px;margin-bottom:10px}
+.wl{display:flex;gap:8px;align-items:center;background:#05070e;border-radius:12px;padding:10px}
+.wl code{flex:1;min-width:0;font-size:12px;color:#c3cce6;overflow-wrap:anywhere;user-select:all}
+.wl button{flex:none;background:none;border:1px solid #6b561f;color:#f3d27a;border-radius:10px;padding:7px 10px;font-size:12px}
 `);
 
 nav(); render(); refresh();
