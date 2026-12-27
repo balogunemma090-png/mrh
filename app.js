@@ -165,7 +165,7 @@ home(p) {
   if (S.w.admin && S.stats) {
     const users = el('div', 'card', p);
     el('b', '', users, `👥 ${S.stats.total} miners · 🟢 ${S.stats.month} active this month`);
-    el('small', '', users, `${S.stats.today} active in the last 24 hours · only you see this 🔒`);
+    el('small', '', users, `${S.stats.today} active in the last 24 hours · only you see this 🔒`).style.display = 'block';
   }
   const space = el('div', 'card space', p);
   el('div', 'o', space); el('div', 'o b', space);
@@ -505,6 +505,37 @@ function tour(n) {
   button('violet', two, T('skip'), () => tour(5));
   button('gold', two, T(n < 4 ? 'nextBtn' : 'done'), () => tour(n + 1));
 }
+
+// ---------- holder bonus ----------
+function holderCard(p) {
+  const card = el('div', 'card', p);
+  el('b', '', card, '💎 Holder bonus: +20 MRH a day');
+  card.style.marginTop = '12px';
+  el('small', '', card, 'Keep at least 1 TON or 1 USDT in your connected wallet. Your money stays in your wallet.').style.display = 'block';
+  if (!S.h) return;
+  if (S.h.today) return void el('b', 'g', card, '✓ Today\'s 20 MRH added');
+  if (!S.w.address) return void el('small', 'mid', card, 'Connect your wallet in Profile to get it automatically.');
+  el('small', 'mid', card, holderNote || '⏳ Checking your wallet...').style.display = 'block';
+  autoHolder();
+}
+// no button: the server checks the wallet and adds the bonus by itself
+let holderTried = '', holderNote = '';
+async function autoHolder() {
+  if (!online || holderTried === S.w.address) return;
+  holderTried = S.w.address;
+  holderNote = '';
+  try {
+    const d = await call('/h/claim', null, true);
+    if (d.error && d.error !== 'Already claimed today') holderNote = d.error;
+    else { S.h.today = true; balance(await call('/api/me')); }
+  } catch (e) { holderNote = 'Could not check your wallet now. Open the app again later.'; }
+  render();
+}
+const loadHolder = () => online && call('/h/state').then(d => { S.h = d; render(); }).catch(() => {});
+const homePage = PAGES.home;
+PAGES.home = p => { homePage(p); holderCard(p); };
+const refreshAll = refresh;
+refresh = async () => { await refreshAll(); await loadHolder(); };
 
 nav(); render(); refresh();
 // the tour plays once, after the welcome picture
