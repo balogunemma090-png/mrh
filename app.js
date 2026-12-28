@@ -836,6 +836,34 @@ PAGES.tasks = p => { tasksBeforeAd(p); sponsorCard(p); };
 const refreshBeforeAd = refresh;
 refresh = async () => { await refreshBeforeAd(); await loadSponsor(); };
 
+// ---------- level up and level down popup ----------
+function levelNews(L, up) {
+  const back = el('div', '', document.body);
+  back.id = 'lvpop';
+  const box = el('div', 'pop', back);
+  const art = el('div', 'halo', box);
+  el('img', '', art).src = 'logo.png';
+  el('div', 'num', box, up ? 'LEVEL UP!' : 'LEVEL DOWN');
+  const tag = el('div', 'tag', box);
+  el('b', '', tag, 'Level ' + L);
+  el('small', '', tag, title(L));
+  el('small', '', box, up ? 'Your balance grew. Keep mining!'
+    : 'Your balance went down, for example after a withdrawal. Mine to climb back.').style.cssText = 'display:block;margin:6px 0';
+  el('small', '', box, 'Mining speed now: ' + fmt(Math.round(daily(L))) + ' MRH a day').style.display = 'block';
+  const foot = el('div', 'split', box);
+  button('ghost', foot, 'See levels', () => { back.remove(); goPage('levels'); });
+  button('gold', foot, 'Continue', () => back.remove());
+}
+function checkLevel() {
+  // only with a real balance, and never on top of the welcome screen, tour or another popup
+  if (!loaded || !window.mrhReady || $('tour').style.display === 'flex' || $('lvpop')) return;
+  const L = levelOf(S.bal), key = 'mrh_level_' + UID, before = +store(key);
+  if (L === before) return;
+  store(key, String(L));
+  if (before) levelNews(L, L > before);
+}
+setInterval(checkLevel, 1000);
+
 nav(); render(); refresh();
 // the tour plays once, after the welcome picture
 if (!store('mrh_tour_' + UID)) {
