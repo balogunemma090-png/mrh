@@ -793,6 +793,49 @@ el('style', '', document.head, `
 .wl button{flex:none;background:none;border:1px solid #6b561f;color:#f3d27a;border-radius:10px;padding:7px 10px;font-size:12px}
 `);
 
+// ---------- sponsored ad task ----------
+let watching = false;
+const loadSponsor = () => online && call('/m/state').then(d => { S.sp = d; render(); }).catch(() => {});
+function sponsorCard(p) {
+  const d = S.sp;
+  if (!d) return;
+  const card = el('div', 'card', p);
+  const row = el('div', 'task', card);
+  el('div', 'ic', row, '📺');
+  const m = el('div', 'm', row);
+  el('b', '', m, 'Watch a sponsored ad');
+  el('small', 'y', m, '+' + d.reward + ' MRH ');
+  el('small', '', m, d.done + ' of ' + d.limit + ' today');
+  button('', row, watching ? '⏳' : d.done >= d.limit ? '✓' : 'Watch', watchAd).disabled = watching || d.done >= d.limit;
+  p.insertBefore(card, p.querySelector('button.violet'));
+}
+async function watchAd() {
+  if (watching) return;
+  if (!window.show_12584344) return alertUser('The ad is not ready. Close the app and open it again.');
+  watching = true;
+  render();
+  try {
+    const d = await call('/m/start', null, true);
+    if (d.error) alertUser(d.error);
+    else {
+      const seen = await window.show_12584344({ymid: d.ymid, requestVar: 'task'});
+      if (seen && seen.reward_event_type === 'non_valued') alertUser('This ad did not count. Please try another one.');
+      else for (let i = 0; i < 5; i++) {   // the confirmation can take a few seconds
+        S.sp = await call('/m/state');
+        if (S.sp.done > d.done) { balance(await call('/api/me')); break; }
+        if (i === 4) alertUser('Your MRH will be added when the ad is confirmed.');
+        else await new Promise(next => setTimeout(next, 2000));
+      }
+    }
+  } catch (e) { alertUser('No ad to show right now. Try again later.'); }
+  watching = false;
+  render();
+}
+const tasksBeforeAd = PAGES.tasks;
+PAGES.tasks = p => { tasksBeforeAd(p); sponsorCard(p); };
+const refreshBeforeAd = refresh;
+refresh = async () => { await refreshBeforeAd(); await loadSponsor(); };
+
 nav(); render(); refresh();
 // the tour plays once, after the welcome picture
 if (!store('mrh_tour_' + UID)) {
