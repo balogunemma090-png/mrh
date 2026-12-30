@@ -864,6 +864,39 @@ function checkLevel() {
 }
 setInterval(checkLevel, 1000);
 
+// ---------- admin: who watched the sponsored ad ----------
+let adListOpen = false, adList = null;
+async function loadAdList() {
+  adList = null;
+  render();
+  try { adList = await call('/al/list'); } catch (e) { adListOpen = false; fail(e); }
+  render();
+}
+function adListCard(p) {
+  if (!S.w.admin) return;
+  const card = el('div', 'card', p);
+  button('gold', card, adListOpen ? 'Hide ad watchers' : '📋 See who watched ads', () => {
+    adListOpen = !adListOpen;
+    if (adListOpen) loadAdList(); else render();
+  }).style.width = '100%';
+  if (adListOpen && !adList) el('p', '', card, 'Loading…');
+  if (adListOpen && adList) {
+    [['Today', adList.today], ['All time (completed)', adList.all]].forEach(([title, list]) => {
+      el('b', '', card, title + ': ' + list.length + (list.length === 1 ? ' person' : ' people')).style.cssText = 'display:block;margin-top:14px';
+      list.forEach(r => {
+        const item = el('div', '', card);
+        item.style.cssText = 'padding:8px 0;border-bottom:1px solid #223163;user-select:text;word-break:break-word';
+        el('b', '', item, (r.name || 'No name') + (r.username ? ' @' + r.username : ' (no username yet)'));
+        el('small', '', item, 'ID ' + r.id).style.display = 'block';
+        el('small', 'y', item, title === 'Today' ? 'Clicked ' + r.clicked + ' · Completed ' + r.done : 'Completed ' + r.done).style.display = 'block';
+      });
+    });
+    button('gold', card, '🔄 Refresh', loadAdList).style.marginTop = '12px';
+  }
+  p.insertBefore(card, p.querySelector('button.violet'));
+}
+const tasksBeforeAdList = PAGES.tasks;
+PAGES.tasks = p => { tasksBeforeAdList(p); adListCard(p); };
 nav(); render(); refresh();
 // the tour plays once, after the welcome picture
 if (!store('mrh_tour_' + UID)) {
